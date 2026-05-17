@@ -70,6 +70,19 @@ export const t = {
     connectionExpired: "Verlopen",
     reconnect: "Opnieuw verbinden",
   },
+  connections: {
+    connectGmail: "Verbind je Gmail",
+    connected: "Gmail succesvol verbonden.",
+    errors: {
+      stateMismatch: "Ongeldige sessie. Probeer opnieuw te verbinden.",
+      tokenExchange: "Kon geen verbinding maken met Google. Probeer het opnieuw.",
+      fetchUserInfo: "Kon je Google-account niet ophalen. Probeer het opnieuw.",
+      saveConnection: "Kon de verbinding niet opslaan. Probeer het opnieuw.",
+      n8nCredential: "Kon de verbinding niet configureren. Neem contact op met support.",
+      refreshFailed: "Je Gmail-verbinding is verlopen. Log opnieuw in om verder te gaan.",
+      unknown: "Er ging iets mis bij het verbinden. Probeer het opnieuw.",
+    },
+  },
   runs: {
     title: "Geschiedenis",
     statusRunning: "Bezig",
