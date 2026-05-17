@@ -3,7 +3,7 @@ id: TASK-006
 title: Set up structured logging with Pino
 tier: 1
 agent: app-engineer
-status: ready
+status: review
 estimated_hours: 1
 created: 2026-05-17
 dependencies: [TASK-010]
