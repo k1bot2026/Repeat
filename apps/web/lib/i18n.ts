@@ -187,16 +187,9 @@ export const t = {
       paused: "Gepauzeerd",
     },
     addNew: "Nieuwe automatisering",
-    errors: {
-      MISSING_CONNECTION:
-        "Eerst even je e-mail koppelen. We hebben toegang nodig om mails te lezen en labels te plaatsen.",
-      TEMPLATE_CONFIG_INVALID: "De instellingen zijn ongeldig. Controleer je invoer en probeer het opnieuw.",
-      TEMPLATE_NOT_FOUND: "Dit sjabloon bestaat niet. Probeer een ander sjabloon.",
-      N8N_ERROR: "De automatiseringsmotor werkt even niet. Probeer het later opnieuw.",
-      INTERNAL_ERROR: "Er ging iets mis. Probeer het nog eens.",
-      UNAUTHORIZED: "Je bent uitgelogd. Log opnieuw in.",
-      generic: "Er ging iets mis bij het aanmaken. Probeer het nog eens.",
-    },
+    // Error copy removed (TASK-025): error messages are now centralised in
+    // lib/errors/dictionary.ts. API routes return Dutch messages directly in
+    // error.message. No duplication between i18n and the error dictionary.
   },
 
   // ---------------------------------------------------------------------------

@@ -9,6 +9,12 @@
  *   inactive / draft  → [Activeren] [Verwijderen]
  *   active            → [Deactiveren] [Verwijderen]
  *   paused / error    → [Activeren] [Verwijderen]
+ *
+ * Error handling (TASK-025):
+ *   API routes now return { error: { code, message, action } } with Dutch
+ *   messages already translated server-side. We use `error.message` directly
+ *   in toasts. If `error.action` is present and has an href, we render a
+ *   clickable link below the toast.
  */
 
 "use client";
@@ -22,6 +28,23 @@ import { tDetail } from "@/lib/i18n";
 import type { AutomationStatus } from "@/components/automations/status-badge";
 
 // ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+type ApiErrorAction = {
+  label: string;
+  href?: string;
+};
+
+type ApiErrorResponse = {
+  error?: {
+    code?: string;
+    message?: string;
+    action?: ApiErrorAction | null;
+  };
+};
+
+// ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
 
@@ -29,6 +52,46 @@ export type AutomationActionsProps = {
   automationId: string;
   status: AutomationStatus;
 };
+
+// ---------------------------------------------------------------------------
+// Helper — parse API error from a non-ok response
+// ---------------------------------------------------------------------------
+
+async function parseApiError(
+  res: Response,
+  fallbackMessage: string,
+): Promise<{ message: string; action: ApiErrorAction | null }> {
+  try {
+    const data = (await res.json()) as ApiErrorResponse;
+    const message = data.error?.message ?? fallbackMessage;
+    const action = data.error?.action ?? null;
+    return { message, action };
+  } catch {
+    return { message: fallbackMessage, action: null };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Helper — show a toast with an optional action link
+// ---------------------------------------------------------------------------
+
+function showErrorToast(
+  message: string,
+  action: ApiErrorAction | null,
+): void {
+  if (action?.href) {
+    toast.error(message, {
+      action: {
+        label: action.label,
+        onClick: () => {
+          window.location.href = action.href ?? "/";
+        },
+      },
+    });
+  } else {
+    toast.error(message);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Component
@@ -58,7 +121,11 @@ export function AutomationActions({ automationId, status }: AutomationActionsPro
       });
 
       if (!res.ok) {
-        toast.error(tDetail.errors.activateFailed);
+        const { message, action } = await parseApiError(
+          res,
+          tDetail.errors.activateFailed,
+        );
+        showErrorToast(message, action);
         return;
       }
 
@@ -79,7 +146,11 @@ export function AutomationActions({ automationId, status }: AutomationActionsPro
       });
 
       if (!res.ok) {
-        toast.error(tDetail.errors.deactivateFailed);
+        const { message, action } = await parseApiError(
+          res,
+          tDetail.errors.deactivateFailed,
+        );
+        showErrorToast(message, action);
         return;
       }
 
@@ -100,7 +171,11 @@ export function AutomationActions({ automationId, status }: AutomationActionsPro
       });
 
       if (!res.ok) {
-        toast.error(tDetail.errors.deleteFailed);
+        const { message, action } = await parseApiError(
+          res,
+          tDetail.errors.deleteFailed,
+        );
+        showErrorToast(message, action);
         return;
       }
 

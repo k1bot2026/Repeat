@@ -105,13 +105,8 @@ function toApiConfig(values: FormValues): EmailTriageConfig {
   };
 }
 
-/** Maps API error codes to Dutch messages. */
-function mapApiError(code: string): string {
-  if (code in t.automations.errors) {
-    return t.automations.errors[code as keyof typeof t.automations.errors];
-  }
-  return t.automations.errors.generic;
-}
+// mapApiError removed (TASK-025): API routes now return Dutch messages
+// directly in error.message. The form uses that value directly.
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -327,12 +322,15 @@ export function EmailTriageForm({ gmailConnection, prefillDefaultValues }: Email
       return;
     }
 
-    // Error response
+    // Error response — use server-supplied Dutch message directly (TASK-025).
+    // API routes translate errors to Dutch before responding, so error.message
+    // is always a safe, user-facing Dutch sentence.
     const errorData = await response.json() as {
       error?: { code?: string; message?: string };
     };
-    const code = errorData.error?.code ?? "INTERNAL_ERROR";
-    setServerError(mapApiError(code));
+    const message =
+      errorData.error?.message ?? t.errors.generic;
+    setServerError(message);
   }
 
   return (

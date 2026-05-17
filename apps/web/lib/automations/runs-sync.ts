@@ -19,6 +19,7 @@ import {
 } from "@/lib/db/queries/runs";
 import type { Automation } from "@/lib/db/schema";
 import type { Execution } from "@/lib/n8n/types";
+import { translateExecutionError } from "@/lib/errors/translate";
 
 // ---------------------------------------------------------------------------
 // Status mapping
@@ -170,6 +171,16 @@ export function mapExecutionToRun(
 
   const status = mapStatus(execution);
 
+  const errorDetails = extractErrorDetails(execution);
+
+  // Populate errorMessage with a Dutch user-facing message via TASK-025
+  // error translation layer. Falls back to the generic execution-failure
+  // message when the payload doesn't match a specific error pattern.
+  const errorMessage =
+    status === "failed"
+      ? translateExecutionError(errorDetails).userMessage
+      : null;
+
   return {
     automationId,
     n8nExecutionId: execution.id,
@@ -177,11 +188,8 @@ export function mapExecutionToRun(
     startedAt,
     finishedAt,
     durationMs,
-    // errorMessage is intentionally left null here.
-    // TASK-025 (error translation layer) will populate this field.
-    // The raw error payload is available in errorDetails for internal debugging.
-    errorMessage: null,
-    errorDetails: extractErrorDetails(execution),
+    errorMessage,
+    errorDetails,
     itemsProcessed: extractItemsProcessed(execution.data),
   };
 }
