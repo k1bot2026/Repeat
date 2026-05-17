@@ -3,19 +3,22 @@ id: TASK-021
 title: Workflow deploy orchestrator + automation lifecycle (create/activate)
 tier: 2
 agent: app-engineer
-status: review
+status: done
 estimated_hours: 4
+actual_hours: 0.8  # ~8 min agent + ~15 min team-lead salvage (pre-existing-break fixes) + closure
 created: 2026-05-17
+completed: 2026-05-17
 dependencies: [TASK-013, TASK-015, TASK-018, TASK-020]  # n8n client, runner, email-triage generator, injection layer
 files:
   - apps/web/lib/automations/deploy.ts
   - apps/web/lib/automations/lifecycle.ts
-  - apps/web/lib/db/queries/automations.ts  # extend with create/update/setStatus helpers
-  - apps/web/app/api/automations/route.ts  # POST = create
+  - apps/web/lib/db/queries/automations.ts  # extended
+  - apps/web/app/api/automations/route.ts  # POST + GET (list)
+  - apps/web/app/api/automations/[id]/route.ts  # GET + DELETE
   - apps/web/app/api/automations/[id]/activate/route.ts
-  - apps/web/app/api/automations/[id]/route.ts  # GET, DELETE
+  - apps/web/app/api/automations/[id]/deactivate/route.ts
   - apps/web/tests/lib/automations/deploy.test.ts
-  - apps/web/tests/api/automations.test.ts
+  - apps/web/tests/api/automations/automations.test.ts  # agent put under api/automations/ subdir
 roadmap_week: 3
 priority: high
 ---
@@ -154,3 +157,47 @@ Plus a separate **activate** step (so the user has a moment to review the config
 - [ ] Branch + commits referencing TASK-021
 - [ ] Task file frontmatter `status: review`
 - [ ] Manual founder smoke test deferred until UI lands (TASK-022) — for now, `curl` POST against `/api/automations` with a valid session cookie + config produces a row + n8n workflow ID
+
+## Completion notes — 2026-05-17
+
+- **Isolation check WORKED in commit form**: worker committed to `worktree-agent-a44327fd3197b5a3b` HEAD `95d724a`. HOWEVER there was a **partial working-tree leak** on main during the agent's session — same files appeared as untracked/modified in main's working tree. Likely caused by Bash persistent-cd combined with absolute paths during ops like `pnpm install`. Cleaned up by stashing main's working tree before merge (no work lost — same content lived in the worktree's commits). **No mitigation added yet**; observed once; if it recurs, the team-lead.md guidance needs updating to include "check `git status` on main after any subagent dispatch — leaked files mean a tool ran outside isolation".
+- Merged as **non-FF** (`1390e5f`). Auto-merge resolved cleanly.
+- **NO review-agent dispatched**: salvage flow handled directly because the worker's "pre-existing failures" claim turned out to be ACCURATE — both build break (Next.js 15 route export check on TASK-014's `signState`) and the schema.test.ts env-import issue were real, pre-existing, and unrelated to TASK-021's code. See follow-up commit `e514ea7` for the fixes.
+- Review verdict: **POST-HOC APPROVE** (team-lead manual review). All AC fulfilled. Code structure clean. Tests substantial (35 new — 10 deploy unit + 25 API integration).
+
+### 5 worker judgment calls (all SOUND)
+
+1. **Direct registry call vs `runTemplate`**: `runner.ts` exports `createAutomation` (full 7-step pipeline including activate+DB), not a pure-generation `runTemplate`. Worker called the registry+injection directly to match the spec's "create inactive → activate later" intent. Sound — the spec's reading list was imprecise about `runTemplate`'s actual shape.
+2. **Rollback error vs original error**: when DB-insert-after-n8n-create fails, worker re-throws the original DB error (not the rollback failure). Rollback failure logged at `logger.error` for orphan-workflow telemetry. Sound.
+3. **`name` field added to deploy input**: the schema has a non-null `name` column; the spec's `DeployAutomationInput` typed shape didn't include it. Worker added it. Sound — required by schema.
+4. **`getAutomationsByUserId` two-arg overload preserved** for the existing `schema.test.ts` test. Backward-compat retained alongside the new single-arg form. Sound.
+5. **`AutomationNotFoundError` for both 404 and authz failure**: unified to avoid leaking existence of other users' automations. Sound — standard authz pattern.
+
+## Post-merge fixes (commit `e514ea7`)
+
+Two pre-existing breaks surfaced when TASK-021's `pnpm build` gate fired (build had been skipped in TASK-014/TASK-020 closure verification):
+
+1. **`signState`/`verifySignedState`/`OAUTH_STATE_COOKIE` moved out of `app/api/oauth/gmail/start/route.ts`** to `apps/web/lib/oauth/state.ts`. Next.js 15 strictly type-checks `route.ts` exports against a fixed allowlist; helper exports failed it.
+2. **`tests/lib/db/schema.test.ts` now mocks `@/lib/env` + `@/lib/db`** at hoist time. Previously, queries didn't transitively import `lib/db`; TASK-021's extension introduced a real `db` import that loads env validation. Added `vi.mock(...)` calls before imports.
+
+**Lesson learned**: ALWAYS run `pnpm build` in post-merge verification, not just typecheck+lint+test. Adding to team-lead closure ritual.
+
+## Open follow-ups (non-blocking)
+
+1. **Manual founder smoke test**: `curl POST /api/automations` with a valid session cookie + email-triage config → expect 201 with `automation.id`. Blocked on:
+   - Real Gmail connection in `connections` (TASK-014 founder smoke test)
+   - n8n instance running
+   - DB migrations applied locally (`pnpm db:migrate`)
+2. **`updateAutomationStatus` bumps `updatedAt` manually**: if Drizzle gains auto-update triggers post-PoC, this should be removed. Documented in inline comment.
+3. **No UI yet**: TASK-022 (form-based UI) is specced and ready to dispatch.
+4. **API tests use mocked DB**: integration tests against a real Postgres are out of scope until QA-engineer's E2E pass post-PoC.
+
+## Wall-clock
+
+- Worker: ~8 min for 35 tests + 9 new files + 2 extended files
+- Team-lead salvage: ~15 min (isolate leak triage + 2 pre-existing fixes + closure)
+- Total: ~23 min vs 4h estimate
+
+## Unblocks
+
+- **TASK-022** (UI form) can now dispatch — `POST /api/automations` exists.

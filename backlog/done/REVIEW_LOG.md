@@ -226,3 +226,16 @@
 - **Scope**: stayed in scope; TASK-021 file absent from branch (was added to main after branch cut at e76a321 — not an agent deletion)
 - **PR**: branch worktree-agent-a611502e7fe230b30 (HEAD adf71c1)
 - **Status**: merged at `031e90d` (non-FF — main had advanced through TASK-021 spec + the worker's `status: review` flip on main; auto-merge resolved cleanly, no conflicts). Post-merge CI green on main: typecheck 0 / lint 0 / 189 tests / build 0. Worktree + branch cleaned up.
+
+### TASK-021 — Workflow deploy orchestrator + automation lifecycle (manual team-lead review)
+- **Verdict**: POST-HOC APPROVE
+- **Agent**: app-engineer (worker), team-lead (manual review — review-agent skipped to handle salvage flow inline)
+- **AC met**: 35/35 ✓
+- **Checks**: typecheck 0 / lint 0 / 224 tests pass / build 0 — only after team-lead salvage (2 pre-existing breaks fixed in commit e514ea7)
+- **Salvage required**:
+  1. Working-tree leak: agent committed cleanly to worktree at 95d724a but ALSO left files in main's working tree as untracked/modified. Cleaned up via stash before merge — no work lost.
+  2. Pre-existing Next.js 15 build break: `signState`/`verifySignedState` exports in `app/api/oauth/gmail/start/route.ts` (added in TASK-014) fail Next.js's typed-Route export check. Extracted to `apps/web/lib/oauth/state.ts`; updated both routes.
+  3. Pre-existing schema.test.ts break: `queries/automations.ts` now imports `@/lib/db` (was previously decoupled with structural type), which triggers env validation at test import. Added `vi.mock("@/lib/env")` + `vi.mock("@/lib/db")` hoists.
+- **5 worker judgment calls**: all sound (see closure notes)
+- **PR**: branch worktree-agent-a44327fd3197b5a3b (HEAD 95d724a)
+- **Status**: merged at `1390e5f` (non-FF); post-merge fixes at `e514ea7`. CI green on main (224 tests). Worktree + branch cleaned up. **Lesson learned**: ALWAYS include `pnpm build` in post-merge verification (was skipped on TASK-014/TASK-020 closure → these failures went undetected until TASK-021's worker ran the full gate).
