@@ -17,6 +17,8 @@
  */
 
 import { type TemplateDefinition } from "@/lib/templates/types";
+import { emailTriageConfigSchema } from "@/lib/templates/email-triage/config-schema";
+import { generateEmailTriageWorkflow } from "@/lib/templates/email-triage/generate";
 
 // ---------------------------------------------------------------------------
 // Registry value wrapper — uses `TemplateDefinition<never>` at the boundary
@@ -43,3 +45,14 @@ export type AnyTemplateDefinition = TemplateDefinition<any>;
  * Value: TemplateDefinition<any> (narrowed to specific TConfig by each template)
  */
 export const templates: Record<string, AnyTemplateDefinition> = {};
+
+// ---------------------------------------------------------------------------
+// Template registrations
+// ---------------------------------------------------------------------------
+
+templates["email-triage"] = {
+  id: "email-triage",
+  name: "E-mail triage",
+  configSchema: emailTriageConfigSchema,
+  generateWorkflow: generateEmailTriageWorkflow,
+};

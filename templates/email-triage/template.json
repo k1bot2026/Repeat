@@ -1,0 +1,721 @@
+{
+  "name": "{{WORKFLOW_NAME}}",
+  "nodes": [
+    {
+      "id": "node-gmail-trigger",
+      "name": "Gmail: New Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {},
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{GMAIL_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Gmail"
+        }
+      }
+    },
+    {
+      "id": "node-outlook-trigger",
+      "name": "Outlook: New Email",
+      "type": "n8n-nodes-base.microsoftOutlookTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {},
+        "options": {}
+      },
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "{{OUTLOOK_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Outlook"
+        }
+      }
+    },
+    {
+      "id": "node-classify",
+      "name": "Classify Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [480, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "{{APP_URL}}/api/ai/classify-email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Internal-Token",
+              "value": "{{INTERNAL_API_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "subject",
+              "value": "={{ $json.subject }}"
+            },
+            {
+              "name": "from",
+              "value": "={{ $json.from }}"
+            },
+            {
+              "name": "snippet",
+              "value": "={{ $json.snippet }}"
+            },
+            {
+              "name": "examples_urgent",
+              "value": "{{USER_EXAMPLES_URGENT}}"
+            },
+            {
+              "name": "examples_important",
+              "value": "{{USER_EXAMPLES_IMPORTANT}}"
+            },
+            {
+              "name": "examples_noise",
+              "value": "{{USER_EXAMPLES_NOISE}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "node-route",
+      "name": "Route by Category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [720, 300],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "urgent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "important",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "important"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "routine",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "routine"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "noise",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "noise"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "spam",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "spam"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-label-urgent-gmail",
+      "name": "Label: Urgent (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [960, 100],
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail: New Email').item.json.id }}",
+        "labelIds": ["{{LABEL_URGENT_ID}}"],
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{GMAIL_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Gmail"
+        }
+      }
+    },
+    {
+      "id": "node-label-important-gmail",
+      "name": "Label: Important (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [960, 220],
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail: New Email').item.json.id }}",
+        "labelIds": ["{{LABEL_IMPORTANT_ID}}"],
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{GMAIL_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Gmail"
+        }
+      }
+    },
+    {
+      "id": "node-label-routine-gmail",
+      "name": "Label: Routine (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [960, 340],
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail: New Email').item.json.id }}",
+        "labelIds": ["{{LABEL_ROUTINE_ID}}"],
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{GMAIL_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Gmail"
+        }
+      }
+    },
+    {
+      "id": "node-label-noise-gmail",
+      "name": "Label: Noise (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [960, 460],
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail: New Email').item.json.id }}",
+        "labelIds": ["{{LABEL_NOISE_ID}}"],
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{GMAIL_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Gmail"
+        }
+      }
+    },
+    {
+      "id": "node-label-spam-gmail",
+      "name": "Label: Spam (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [960, 580],
+      "parameters": {
+        "resource": "message",
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail: New Email').item.json.id }}",
+        "labelIds": ["{{LABEL_SPAM_ID}}"],
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{GMAIL_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Gmail"
+        }
+      }
+    },
+    {
+      "id": "node-label-urgent-outlook",
+      "name": "Label: Urgent (Outlook)",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [960, 100],
+      "parameters": {
+        "resource": "message",
+        "operation": "update",
+        "messageId": "={{ $('Outlook: New Email').item.json.id }}",
+        "updateFields": {
+          "categories": ["{{LABEL_URGENT_ID}}"]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "{{OUTLOOK_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Outlook"
+        }
+      }
+    },
+    {
+      "id": "node-label-important-outlook",
+      "name": "Label: Important (Outlook)",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [960, 220],
+      "parameters": {
+        "resource": "message",
+        "operation": "update",
+        "messageId": "={{ $('Outlook: New Email').item.json.id }}",
+        "updateFields": {
+          "categories": ["{{LABEL_IMPORTANT_ID}}"]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "{{OUTLOOK_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Outlook"
+        }
+      }
+    },
+    {
+      "id": "node-label-routine-outlook",
+      "name": "Label: Routine (Outlook)",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [960, 340],
+      "parameters": {
+        "resource": "message",
+        "operation": "update",
+        "messageId": "={{ $('Outlook: New Email').item.json.id }}",
+        "updateFields": {
+          "categories": ["{{LABEL_ROUTINE_ID}}"]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "{{OUTLOOK_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Outlook"
+        }
+      }
+    },
+    {
+      "id": "node-label-noise-outlook",
+      "name": "Label: Noise (Outlook)",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [960, 460],
+      "parameters": {
+        "resource": "message",
+        "operation": "update",
+        "messageId": "={{ $('Outlook: New Email').item.json.id }}",
+        "updateFields": {
+          "categories": ["{{LABEL_NOISE_ID}}"]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "{{OUTLOOK_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Outlook"
+        }
+      }
+    },
+    {
+      "id": "node-label-spam-outlook",
+      "name": "Label: Spam (Outlook)",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [960, 580],
+      "parameters": {
+        "resource": "message",
+        "operation": "update",
+        "messageId": "={{ $('Outlook: New Email').item.json.id }}",
+        "updateFields": {
+          "categories": ["{{LABEL_SPAM_ID}}"]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "{{OUTLOOK_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Outlook"
+        }
+      }
+    },
+    {
+      "id": "node-archive-gmail",
+      "name": "Archive: Noise (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [1200, 460],
+      "parameters": {
+        "resource": "message",
+        "operation": "removeLabels",
+        "messageId": "={{ $('Gmail: New Email').item.json.id }}",
+        "labelIds": ["INBOX"],
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{GMAIL_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Gmail"
+        }
+      }
+    },
+    {
+      "id": "node-archive-outlook",
+      "name": "Archive: Noise (Outlook)",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [1200, 460],
+      "parameters": {
+        "resource": "message",
+        "operation": "move",
+        "messageId": "={{ $('Outlook: New Email').item.json.id }}",
+        "destinationId": "archive",
+        "options": {}
+      },
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "{{OUTLOOK_CREDENTIAL_ID}}",
+          "name": "{{ACCOUNT_IDENTIFIER}} Outlook"
+        }
+      }
+    },
+    {
+      "id": "node-notify-email",
+      "name": "Notify: Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [1200, 100],
+      "parameters": {
+        "fromEmail": "noreply@{{APP_DOMAIN}}",
+        "toEmail": "{{NOTIFICATION_DESTINATION}}",
+        "subject": "Spoedmail: {{ $('Gmail: New Email').item.json.subject ?? $('Outlook: New Email').item.json.subject }}",
+        "emailType": "text",
+        "text": "Je hebt een urgente e-mail ontvangen van {{ $('Gmail: New Email').item.json.from ?? $('Outlook: New Email').item.json.from }}.\n\nOnderwerp: {{ $('Gmail: New Email').item.json.subject ?? $('Outlook: New Email').item.json.subject }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-notify-whatsapp",
+      "name": "Notify: Send WhatsApp",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [1200, 100],
+      "parameters": {
+        "operation": "send",
+        "from": "whatsapp:{{TWILIO_FROM_NUMBER}}",
+        "to": "whatsapp:{{NOTIFICATION_DESTINATION}}",
+        "message": "Spoedmail van {{ $('Gmail: New Email').item.json.from ?? $('Outlook: New Email').item.json.from }}: {{ $('Gmail: New Email').item.json.subject ?? $('Outlook: New Email').item.json.subject }}"
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "{{TWILIO_CREDENTIAL_ID}}",
+          "name": "Repeat Twilio"
+        }
+      }
+    },
+    {
+      "id": "node-summary-trigger",
+      "name": "Summary: Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 700],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "{{SUMMARY_CRON_FIELD}}",
+              "minuteInterval": 0,
+              "hour": "{{SUMMARY_HOUR}}",
+              "minute": "{{SUMMARY_MINUTE}}",
+              "weekday": "{{SUMMARY_WEEKDAY}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "node-summary-send",
+      "name": "Summary: Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [480, 700],
+      "parameters": {
+        "fromEmail": "noreply@{{APP_DOMAIN}}",
+        "toEmail": "{{SUMMARY_DESTINATION}}",
+        "subject": "{{SUMMARY_EMAIL_SUBJECT}}",
+        "emailType": "html",
+        "html": "<p>Je e-mailoverzicht van Repeat is klaar. Bekijk het in de app.</p>",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Gmail: New Email": {
+      "main": [
+        [
+          {
+            "node": "Classify Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outlook: New Email": {
+      "main": [
+        [
+          {
+            "node": "Classify Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Email": {
+      "main": [
+        [
+          {
+            "node": "Route by Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Category": {
+      "main": [
+        [
+          {
+            "node": "Label: Urgent (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Important (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Routine (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Noise (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Spam (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label: Urgent (Gmail)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Important (Gmail)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Routine (Gmail)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Noise (Gmail)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Spam (Gmail)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Urgent (Outlook)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Important (Outlook)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Routine (Outlook)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Noise (Outlook)": {
+      "main": [
+        []
+      ]
+    },
+    "Label: Spam (Outlook)": {
+      "main": [
+        []
+      ]
+    },
+    "Archive: Noise (Gmail)": {
+      "main": [
+        []
+      ]
+    },
+    "Archive: Noise (Outlook)": {
+      "main": [
+        []
+      ]
+    },
+    "Notify: Send Email": {
+      "main": [
+        []
+      ]
+    },
+    "Notify: Send WhatsApp": {
+      "main": [
+        []
+      ]
+    },
+    "Summary: Schedule": {
+      "main": [
+        [
+          {
+            "node": "Summary: Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary: Send Email": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null
+}

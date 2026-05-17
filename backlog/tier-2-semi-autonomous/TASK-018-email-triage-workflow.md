@@ -3,7 +3,7 @@ id: TASK-018
 title: Email-triage n8n workflow JSON template + generator
 tier: 2
 agent: automation-engineer
-status: ready
+status: review
 estimated_hours: 3
 created: 2026-05-17
 dependencies: [TASK-015, TASK-017]
