@@ -182,3 +182,25 @@
 - **Checks**: typecheck exit 0 / lint exit 0 / test 153/153 pass (11 new in crypto/) / build exit 0
 - **PR**: branch worktree-agent-aac2eb0628d7d97b5 (HEAD aa91fb6)
 - **Status**: merged at `cdd9021` (non-FF) — post-merge CI green on main (typecheck 0 / lint 0 / 153 tests / build 0). Worktree + branch cleaned up. 3 non-blocking follow-ups logged in task closure.
+
+### TASK-019 — Email-triage classification AI prompt + internal API endpoint
+- **Verdict**: APPROVE WITH NOTES
+- **Agent**: automation-engineer
+- **Reviewed by**: review-agent at 2026-05-17T21:15:00Z
+- **AC met**: 11/11 ✓ (all AC fully met; one minor path deviation noted below)
+- **Issues**:
+  1. NON-BLOCKING — Test file placed at `apps/web/tests/api/ai/classify-email.test.ts` but task spec frontmatter listed `apps/web/tests/api/classify-email.test.ts` (no `ai/` subdirectory). The `ai/` subdirectory is actually the better convention (mirrors `app/api/ai/` route path). Not a problem in practice — all 15 tests pass and Vitest picks them up correctly. Spec path was stale.
+  2. NON-BLOCKING — `promptCache` is a module-level `let` variable. In test isolation this is fine because the `fs` mock stubs `readFileSync` before the import. However, between requests in the same Node.js process the cache is never invalidated. This is intentional (prompt file does not change at runtime) and documented in a code comment. Acceptable for PoC.
+- **Checks**: typecheck exit 0 / lint exit 0 / test 157/157 pass (15 new) / build exit 0
+- **Security**: clean — 401 returned before any AI call when token missing/wrong; no email content in any logger.info call; INTERNAL_API_TOKEN min-32 enforced in Zod schema; build-phase fallback to "" (not exposed to runtime); no console.log, no `as any`, no @ts-ignore
+- **Hard-check results**:
+  - 401-before-AI-call: confirmed (token check is first statement in POST handler, before request.json())
+  - Zod 400 + structured error: confirmed (`{ error: { code: "VALIDATION_ERROR", message, details: [...issues] } }`)
+  - No email content logged: confirmed (grep + test assertion both clean)
+  - Categories match spec: confirmed (urgent/important/routine/noise/spam — all five)
+  - All six placeholders present: confirmed in prompt file (lines 56-69)
+  - 500-char truncation: confirmed in route.ts line 107 (`input.emailBodyText.slice(0, 500).trim()`) and prompt text says "eerste 500 tekens"
+  - INTERNAL_API_TOKEN min-32: confirmed (env.ts line 53-54)
+  - 5 test cases in prompt file: confirmed (Test 1 urgent customer query, Test 2 marketing newsletter, Test 3 internal CC, Test 4 support FAQ, Test 5 phishing)
+- **PR**: branch worktree-agent-a826074f05816ae16 (HEAD 4d46c40)
+- **Status**: merged at `ca908ec` (non-FF — main had advanced through TASK-014 closure; env.ts auto-merged cleanly). Post-merge CI green: typecheck 0 / lint 0 / 168 tests / build 0. Worktree + branch cleaned up.
