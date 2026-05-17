@@ -3,7 +3,7 @@ id: TASK-010
 title: Scaffold Next.js 15 app with TypeScript, Tailwind, shadcn/ui
 tier: 2
 agent: app-engineer
-status: in-progress
+status: review
 estimated_hours: 4
 created: 2026-05-17
 dependencies: []
