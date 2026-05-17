@@ -3,7 +3,7 @@ id: TASK-005
 title: Set up ESLint 9 flat config + Prettier for the monorepo
 tier: 1
 agent: app-engineer
-status: in-progress
+status: review
 estimated_hours: 1
 created: 2026-05-17
 dependencies: [TASK-010]
