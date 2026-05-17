@@ -55,6 +55,13 @@ const serverSchema = z.object({
     .string()
     .min(1, "BEDROCK_MODEL_HAIKU is required")
     .default("anthropic.claude-haiku-4-5-20251001-v1:0"),
+
+  // Internal API token — added in TASK-019 (email-triage classification endpoint).
+  // Shared secret carried by n8n's HTTP node as X-Internal-Token header.
+  // Never expose to users or log.
+  INTERNAL_API_TOKEN: z
+    .string()
+    .min(32, "INTERNAL_API_TOKEN must be at least 32 characters"),
 });
 
 /**
@@ -112,6 +119,7 @@ function createEnv() {
         process.env["BEDROCK_MODEL_SONNET"] ?? "anthropic.claude-sonnet-4-5-20251022-v1:0",
       BEDROCK_MODEL_HAIKU:
         process.env["BEDROCK_MODEL_HAIKU"] ?? "anthropic.claude-haiku-4-5-20251001-v1:0",
+      INTERNAL_API_TOKEN: process.env["INTERNAL_API_TOKEN"] ?? "",
       // Client vars
       NEXT_PUBLIC_APP_URL: clientResult.success
         ? clientResult.data.NEXT_PUBLIC_APP_URL
@@ -135,6 +143,7 @@ function createEnv() {
     AWS_SECRET_ACCESS_KEY: process.env["AWS_SECRET_ACCESS_KEY"],
     BEDROCK_MODEL_SONNET: process.env["BEDROCK_MODEL_SONNET"],
     BEDROCK_MODEL_HAIKU: process.env["BEDROCK_MODEL_HAIKU"],
+    INTERNAL_API_TOKEN: process.env["INTERNAL_API_TOKEN"],
   });
 
   const clientResult = clientSchema.safeParse({

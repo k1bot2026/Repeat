@@ -3,7 +3,7 @@ id: TASK-019
 title: Email-triage classification AI prompt + internal API endpoint
 tier: 2
 agent: automation-engineer
-status: ready
+status: review
 estimated_hours: 2
 created: 2026-05-17
 dependencies: [TASK-008, TASK-017]
