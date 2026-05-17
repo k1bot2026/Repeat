@@ -228,10 +228,25 @@ describe("mapExecutionToRun", () => {
     expect(result.durationMs).toBeNull();
   });
 
-  it("sets errorMessage to null (TASK-025 populates this)", () => {
+  it("populates errorMessage with Dutch text for failed runs (TASK-025)", () => {
     const exec = makeExecution({
       finished: true,
+      stoppedAt: "2026-05-01T08:00:05.000Z",
       data: { resultData: { error: { message: "boom" } } },
+    });
+    const result = mapExecutionToRun(exec, "auto-001");
+    // TASK-025: errorMessage is now populated with a Dutch user-facing sentence.
+    expect(result.errorMessage).not.toBeNull();
+    expect(typeof result.errorMessage).toBe("string");
+    // Must be Dutch (no raw English error text)
+    expect(result.errorMessage?.toLowerCase()).not.toContain("error:");
+  });
+
+  it("errorMessage is null for successful runs", () => {
+    const exec = makeExecution({
+      finished: true,
+      stoppedAt: "2026-05-01T08:00:05.000Z",
+      data: { resultData: {} },
     });
     const result = mapExecutionToRun(exec, "auto-001");
     expect(result.errorMessage).toBeNull();

@@ -16,6 +16,12 @@
  *   POST   /api/automations/[id]/deactivate
  *
  * Coverage: happy path + 401 (unauthenticated) + 404 + validation errors
+ *
+ * TASK-025 additions:
+ *   - Error response shape now includes `action` field.
+ *   - Error codes reflect the dictionary (N8N_DOWN instead of N8N_ERROR,
+ *     MISSING_CONNECTION_GMAIL instead of MISSING_CONNECTION, etc.)
+ *   - Dutch userMessages are returned directly in error.message.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -100,7 +106,7 @@ import {
   TemplateConfigInvalidError,
   MissingConnectionError,
 } from "@/lib/templates/errors";
-import { N8nServerError } from "@/lib/n8n/errors";
+import { N8nServerError, N8nNetworkError } from "@/lib/n8n/errors";
 import { z } from "zod";
 
 // ---------------------------------------------------------------------------
@@ -283,7 +289,7 @@ describe("POST /api/automations", () => {
     expect(json.error.code).toBe("TEMPLATE_CONFIG_INVALID");
   });
 
-  it("returns 404 with MISSING_CONNECTION when connection not found", async () => {
+  it("returns 400 with MISSING_CONNECTION_GMAIL when gmail not connected (TASK-025)", async () => {
     mockGetSession.mockResolvedValue(MOCK_SESSION);
     mockDeployAutomation.mockRejectedValue(
       new MissingConnectionError("user-uuid-123", "gmail"),
@@ -291,20 +297,42 @@ describe("POST /api/automations", () => {
 
     const req = makeRequest("http://localhost/api/automations", "POST", VALID_CREATE_BODY);
     const res = await createRoute(req);
-    expect(res.status).toBe(404);
-    const json = await res.json() as { error: { code: string } };
-    expect(json.error.code).toBe("MISSING_CONNECTION");
+    // TASK-025: was 404/MISSING_CONNECTION; now 400/MISSING_CONNECTION_GMAIL
+    expect(res.status).toBe(400);
+    const json = await res.json() as { error: { code: string; message: string; action: unknown } };
+    expect(json.error.code).toBe("MISSING_CONNECTION_GMAIL");
+    // message is Dutch (not English)
+    expect(json.error.message).toBeTruthy();
+    expect(json.error.message.toLowerCase()).not.toContain("connection not found");
+    // action CTA should be present for Gmail connection
+    expect(json.error.action).not.toBeNull();
   });
 
-  it("returns 500 with N8N_ERROR when n8n fails", async () => {
+  it("returns 503 with N8N_DOWN when n8n server fails (TASK-025)", async () => {
     mockGetSession.mockResolvedValue(MOCK_SESSION);
     mockDeployAutomation.mockRejectedValue(new N8nServerError(500, "n8n down"));
 
     const req = makeRequest("http://localhost/api/automations", "POST", VALID_CREATE_BODY);
     const res = await createRoute(req);
-    expect(res.status).toBe(500);
+    // TASK-025: was 500/N8N_ERROR; now 503/N8N_DOWN
+    expect(res.status).toBe(503);
+    const json = await res.json() as { error: { code: string; message: string } };
+    expect(json.error.code).toBe("N8N_DOWN");
+    // message is Dutch
+    expect(json.error.message).toBeTruthy();
+  });
+
+  it("returns 503 with N8N_NETWORK when n8n is unreachable (TASK-025)", async () => {
+    mockGetSession.mockResolvedValue(MOCK_SESSION);
+    mockDeployAutomation.mockRejectedValue(
+      new N8nNetworkError("ECONNREFUSED"),
+    );
+
+    const req = makeRequest("http://localhost/api/automations", "POST", VALID_CREATE_BODY);
+    const res = await createRoute(req);
+    expect(res.status).toBe(503);
     const json = await res.json() as { error: { code: string } };
-    expect(json.error.code).toBe("N8N_ERROR");
+    expect(json.error.code).toBe("N8N_NETWORK");
   });
 });
 
@@ -437,7 +465,7 @@ describe("POST /api/automations/[id]/activate", () => {
     expect(res.status).toBe(404);
   });
 
-  it("returns 500 with N8N_ERROR when n8n fails", async () => {
+  it("returns 503 with N8N_DOWN when n8n fails (TASK-025)", async () => {
     mockGetSession.mockResolvedValue(MOCK_SESSION);
     mockActivateAutomation.mockRejectedValue(new N8nServerError(500, "n8n down"));
 
@@ -446,9 +474,12 @@ describe("POST /api/automations/[id]/activate", () => {
       "POST",
     );
     const res = await activateRoute(req, FAKE_PARAMS("automation-uuid-001"));
-    expect(res.status).toBe(500);
-    const json = await res.json() as { error: { code: string } };
-    expect(json.error.code).toBe("N8N_ERROR");
+    // TASK-025: was 500/N8N_ERROR; now 503/N8N_DOWN
+    expect(res.status).toBe(503);
+    const json = await res.json() as { error: { code: string; message: string } };
+    expect(json.error.code).toBe("N8N_DOWN");
+    // Dutch message, not English
+    expect(json.error.message).toBeTruthy();
   });
 });
 
@@ -503,7 +534,7 @@ describe("POST /api/automations/[id]/deactivate", () => {
     expect(res.status).toBe(404);
   });
 
-  it("returns 500 with N8N_ERROR when n8n fails", async () => {
+  it("returns 503 with N8N_DOWN when n8n fails (TASK-025)", async () => {
     mockGetSession.mockResolvedValue(MOCK_SESSION);
     mockDeactivateAutomation.mockRejectedValue(new N8nServerError(503, "n8n unavailable"));
 
@@ -512,8 +543,77 @@ describe("POST /api/automations/[id]/deactivate", () => {
       "POST",
     );
     const res = await deactivateRoute(req, FAKE_PARAMS("automation-uuid-001"));
-    expect(res.status).toBe(500);
-    const json = await res.json() as { error: { code: string } };
-    expect(json.error.code).toBe("N8N_ERROR");
+    // TASK-025: was 500/N8N_ERROR; now 503/N8N_DOWN
+    expect(res.status).toBe(503);
+    const json = await res.json() as { error: { code: string; message: string } };
+    expect(json.error.code).toBe("N8N_DOWN");
+    expect(json.error.message).toBeTruthy();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// TASK-025: Error response shape validation
+// ---------------------------------------------------------------------------
+
+describe("TASK-025 error response shape", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("error response always has code + message + action fields", async () => {
+    mockGetSession.mockResolvedValue(MOCK_SESSION);
+    mockDeployAutomation.mockRejectedValue(new N8nServerError(500, "down"));
+
+    const req = makeRequest("http://localhost/api/automations", "POST", VALID_CREATE_BODY);
+    const res = await createRoute(req);
+    const json = await res.json() as { error: Record<string, unknown> };
+    expect(json.error).toHaveProperty("code");
+    expect(json.error).toHaveProperty("message");
+    expect(json.error).toHaveProperty("action");
+  });
+
+  it("N8N_DOWN error response has action with Dutch retry label", async () => {
+    mockGetSession.mockResolvedValue(MOCK_SESSION);
+    mockDeployAutomation.mockRejectedValue(new N8nServerError(503));
+
+    const req = makeRequest("http://localhost/api/automations", "POST", VALID_CREATE_BODY);
+    const res = await createRoute(req);
+    const json = await res.json() as {
+      error: { code: string; message: string; action: { label: string } | null };
+    };
+    expect(json.error.code).toBe("N8N_DOWN");
+    expect(json.error.action).not.toBeNull();
+    expect(json.error.action?.label).toBeTruthy();
+  });
+
+  it("MISSING_CONNECTION_GMAIL error has action with Gmail connect href", async () => {
+    mockGetSession.mockResolvedValue(MOCK_SESSION);
+    mockDeployAutomation.mockRejectedValue(
+      new MissingConnectionError("user-uuid-123", "gmail"),
+    );
+
+    const req = makeRequest("http://localhost/api/automations", "POST", VALID_CREATE_BODY);
+    const res = await createRoute(req);
+    const json = await res.json() as {
+      error: {
+        code: string;
+        action: { label: string; href: string } | null;
+      };
+    };
+    expect(json.error.code).toBe("MISSING_CONNECTION_GMAIL");
+    expect(json.error.action?.href).toBe("/api/oauth/gmail/start");
+  });
+
+  it("error.message is Dutch (does not contain raw English error text)", async () => {
+    mockGetSession.mockResolvedValue(MOCK_SESSION);
+    mockDeployAutomation.mockRejectedValue(new N8nNetworkError("ECONNREFUSED"));
+
+    const req = makeRequest("http://localhost/api/automations", "POST", VALID_CREATE_BODY);
+    const res = await createRoute(req);
+    const json = await res.json() as { error: { message: string } };
+    // Must not leak raw English internal error text
+    expect(json.error.message.toLowerCase()).not.toContain("econnrefused");
+    expect(json.error.message.toLowerCase()).not.toContain("error:");
+    expect(json.error.message.trim().length).toBeGreaterThan(0);
   });
 });

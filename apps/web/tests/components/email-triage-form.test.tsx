@@ -190,11 +190,15 @@ describe("EmailTriageForm — Gmail connected", () => {
     });
   });
 
-  it("maps MISSING_CONNECTION API error code to Dutch error message", async () => {
+  it("shows server-supplied Dutch error message directly (TASK-025 — mapApiError removed)", async () => {
+    // API routes now return translated Dutch messages in error.message.
+    // The form no longer maps error codes to i18n strings — it uses message directly.
+    const dutchMessage =
+      "Eerst even je Gmail koppelen. We hebben toegang nodig om mails te lezen en labels te plaatsen.";
     setupFetch(
       jsonResponse(
-        { error: { code: "MISSING_CONNECTION", message: "no connection" } },
-        422,
+        { error: { code: "MISSING_CONNECTION_GMAIL", message: dutchMessage } },
+        400,
       ),
     );
     const user = userEvent.setup();
@@ -206,9 +210,7 @@ describe("EmailTriageForm — Gmail connected", () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByText(t.automations.errors.MISSING_CONNECTION),
-      ).toBeInTheDocument();
+      expect(screen.getByText(dutchMessage)).toBeInTheDocument();
     });
   });
 
