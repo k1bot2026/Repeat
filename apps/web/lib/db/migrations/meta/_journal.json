@@ -8,6 +8,20 @@
       "when": 1779024010412,
       "tag": "0000_salty_marauders",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1779110400000,
+      "tag": "0001_better_auth_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1779110401000,
+      "tag": "0002_user_fk_constraints",
+      "breakpoints": true
     }
   ]
 }
