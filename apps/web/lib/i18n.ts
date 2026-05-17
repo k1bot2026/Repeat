@@ -305,6 +305,7 @@ export const t = {
 export const tDetail = {
   backToDashboard: "← Terug naar overzicht",
   createdOn: "Aangemaakt op",
+  configSection: "Instellingen",
   fields: {
     mailbox: "E-mailbox",
     examples: "Voorbeelden",
