@@ -3,9 +3,11 @@ id: TASK-027
 title: Harden worktree-isolation guidance — prevent main-tree leaks during agent dispatch
 tier: 1
 agent: claude
-status: review
+status: done
 estimated_hours: 1
+actual_hours: 0.1  # ~2 min agent + ~2 min team-lead merge/close
 created: 2026-05-18
+completed: 2026-05-18
 dependencies: []
 files:
   - .claude/agents/team-lead.md  # extend with leak-prevention guidance
@@ -100,3 +102,16 @@ This task makes the leak preventable through clearer agent guidance + a check th
 - [ ] Task file frontmatter updated `status: review` (no review-agent dispatch needed for pure-docs tier-1; founder eyeball is sufficient)
 - [ ] `git diff --stat HEAD~1..HEAD` shows ≤6 files changed, all under `.claude/` or `docs/`
 - [ ] No code-file changes
+
+## Completion notes — 2026-05-18
+
+Merged as `20a18f3` (non-FF). 5 files updated, 1 spec-status flip in a follow-up commit (spec deviation acceptable per DoD).
+
+### Notable: agent did NOT leak
+TASK-027 was the first dispatch with the new pwd/rev-parse guidance pre-injected in the prompt. Worker's report: "Main checkout is clean of any new leaks from my session — only `.claire/` is untracked." First clean dispatch in 5 attempts. Validates the prompt-level discipline; the doc-level guidance backs it up for future ad-hoc dispatches.
+
+### Spec wording vs reality
+Spec text said "Three leaks observed in TASK-021/022/023". By the time this task ran, TASK-026 had also leaked — so the actual count is 4. Agent kept the verbatim "Three" wording per spec; post-merge, team-lead.md updated inline to "Four" (and to mention TASK-026's distinct root cause: stale worktree base).
+
+### Single follow-up worth considering (tier-2)
+A pre-commit hook that errors out when `git commit` runs from main while a worktree-task branch is checked out elsewhere. Out of scope per TASK-027 spec; file as `TASK-028-worktree-commit-guard` if leaks recur despite the new guidance.

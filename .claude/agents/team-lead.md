@@ -85,7 +85,7 @@ After every subagent dispatch returns (success or failure), apply these checks b
 - After merge, drop the stash (the worktree branch contains the proper committed version).
 - Inspect `git log --oneline main..main@{1}` after the agent finishes — any new commits on main authored by the subagent are direct-commit leaks and indicate a more severe isolation break; flag immediately.
 
-Three leaks observed in TASK-021, TASK-022, TASK-023. Root cause hypothesis: persistent `cd` in Bash sessions plus tools resolving relative paths against the original cwd. Mitigation here is detection + cleanup, not prevention.
+Four leaks observed in TASK-021, TASK-022, TASK-023, TASK-026. Root cause hypothesis: persistent `cd` in Bash sessions plus tools resolving relative paths against the original cwd. TASK-026 added a second cause — stale worktree base (when a file exists on main but is absent from the worktree's branch HEAD, edits to that file fall through to main). Avoid this by branching worktrees off the *current* main rather than off another in-flight branch when files added on main between branch points matter. Mitigation here is detection + cleanup, not prevention.
 
 ## Patterns that bit us (and you must avoid)
 
