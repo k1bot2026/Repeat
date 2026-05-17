@@ -60,6 +60,13 @@
 - **Pattern**: install via CLI, customize freely
 - **Foundation**: Radix UI primitives, Tailwind styling
 
+### Toast notifications: sonner
+
+- **Why**: Tiny bundle, beautiful defaults, used as the shadcn/ui community standard for toasts
+- **Added in**: TASK-023 (automation lifecycle actions feedback)
+- **Usage**: `import { toast } from "sonner"` in client components; `<Toaster>` in root layout
+- **Docs**: https://sonner.emilkowal.ski/
+
 ### Forms: react-hook-form + Zod
 
 - **Why**: Industry standard, performant, type-safe with Zod resolver

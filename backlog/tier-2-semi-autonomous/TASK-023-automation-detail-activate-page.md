@@ -3,7 +3,7 @@ id: TASK-023
 title: Automation detail page + activate / deactivate / delete UI
 tier: 2
 agent: app-engineer
-status: ready
+status: review
 estimated_hours: 4
 created: 2026-05-17
 dependencies: [TASK-021, TASK-022]  # automations API + protected route group
