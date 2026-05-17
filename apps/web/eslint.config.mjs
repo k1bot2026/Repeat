@@ -2,13 +2,17 @@
  * ESLint 9 flat config for apps/web.
  *
  * Plugins:
- *   - @typescript-eslint (no-any, no-ts-ignore, unused-vars)
+ *   - @typescript-eslint (no-any, no-ts-ignore, unused-vars, type-aware async rules)
  *   - eslint-plugin-react
  *   - eslint-plugin-react-hooks
  *   - @next/eslint-plugin-next
  *
  * Usage: pnpm --filter web lint  (or via root: pnpm lint)
  * DO NOT use `next lint` — deprecated in Next 16 and bypasses this config.
+ *
+ * Type-aware rules enabled via projectService: true (@typescript-eslint v8+).
+ * This requires the TypeScript compiler API and adds ~2–5 s to cold lint runs,
+ * but catches floating promises and misused async callbacks (TASK-007).
  */
 
 // @ts-check
@@ -37,9 +41,11 @@ const config = [
         ecmaFeatures: {
           jsx: true,
         },
-        // Project-aware type-checking rules are intentionally skipped in PoC
-        // (they require a tsconfig reference and slow down lint significantly).
-        // Add `project: true` here when the team grows and lint speed is less critical.
+        // Type-aware parsing — required for no-floating-promises, no-misused-promises,
+        // await-thenable, require-await (TASK-007). Uses projectService (v8+ API) which
+        // is faster than legacy `project: true` because it reuses the language service.
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
       },
     },
     plugins: {
@@ -77,6 +83,16 @@ const config = [
         "error",
         { prefer: "type-imports", fixStyle: "inline-type-imports" },
       ],
+
+      // ── Type-aware async safety rules (require projectService above) ─────────
+      // Catch fire-and-forget async calls that swallow rejections
+      "@typescript-eslint/no-floating-promises": "error",
+      // Catch async callbacks passed where sync callbacks are expected
+      "@typescript-eslint/no-misused-promises": "error",
+      // Catch `await nonThenable` (await on non-promise)
+      "@typescript-eslint/await-thenable": "error",
+      // Catch async functions that never actually await anything
+      "@typescript-eslint/require-await": "error",
 
       // Disable the base rule — @typescript-eslint version handles TS correctly
       "no-unused-vars": "off",
