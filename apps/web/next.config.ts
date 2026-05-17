@@ -1,8 +1,19 @@
 import type { NextConfig } from "next";
+import path from "path";
 
 const nextConfig: NextConfig = {
   // Strict mode for catching subtle bugs early
   reactStrictMode: true,
+
+  // Allow Next.js to resolve and bundle templates outside apps/web/.
+  // The templates/ directory lives at the monorepo root; the @templates alias
+  // maps to it so `import ... from "@templates/email-triage/..."` works at
+  // both typecheck time (tsconfig paths) and webpack bundle time.
+  webpack(config) {
+    const resolveAlias = config.resolve.alias as Record<string, string>;
+    resolveAlias["@templates"] = path.resolve(__dirname, "../../templates");
+    return config;
+  },
 
   // Security headers
   headers() {
