@@ -3,9 +3,11 @@ id: TASK-023
 title: Automation detail page + activate / deactivate / delete UI
 tier: 2
 agent: app-engineer
-status: review
+status: done
 estimated_hours: 4
+actual_hours: 0.5  # ~7 min agent + ~3 min team-lead Instellingen-fix + merge + closure
 created: 2026-05-17
+completed: 2026-05-18
 dependencies: [TASK-021, TASK-022]  # automations API + protected route group
 files:
   - apps/web/app/(app)/automatisering/[id]/page.tsx  # replace placeholder
@@ -187,3 +189,31 @@ User journey delivered:
   6. No console errors / warnings
 - [ ] Branch + commits referencing TASK-023
 - [ ] Task file frontmatter `status: review`
+
+## Completion notes — 2026-05-18
+
+Merged to main as merge commit on top of TASK-022 + any-fix. Worker delivered 16 new tests (266/266 total).
+
+### Review (`backlog/done/REVIEW_LOG.md`)
+- **Verdict**: APPROVE WITH NOTES
+- **Issues**: 1 hardcoded Dutch string `"Instellingen"` in `page.tsx:107` (real issue); missing `tDetail.title` key (intent met dynamically), suggested pointer comment on `t.automations`, suggested `paused`/`error` status tests (NITs).
+- **Action taken**: Hardcoded string fix applied in TASK-023 branch (`dd53d33`) — added `tDetail.configSection` token, replaced literal. NITs deferred.
+
+### Worker judgment calls (3 — all SOUND per reviewer)
+1. **`tDetail` as separate export** (not extending `t.automations.detail.*` as spec said) — base `t` is `as const`; safe additive extension wasn't typesafe. Reviewer's recommended pointer comment on `t.automations` block deferred.
+2. **Div-based modal** instead of native `<dialog>` — jsdom doesn't implement `showModal()`; div implementation uses correct ARIA semantics (`role="alertdialog"`, `aria-modal`, etc.). No accessibility regression.
+3. **Removed unused `stubFetchError` helper** mid-edit — dead code removal, lint would've caught it.
+
+### Worktree-leak observations (same TASK-021/022 pattern)
+- TASK-023's agent committed `d3ff864 chore: mark TASK-023 as review + document sonner in tech stack` directly to `main` (NOT to its branch). Confirmed via `git show`. Merge absorbed the change cleanly but this is the third leak occurrence and second time it leaked at the commit level (not just working-tree level).
+- TASK-027 (tier-1, ready) scaffolded to harden team-lead.md + agent definitions against future occurrences.
+
+### Unblocks
+- **TASK-024** (run history sync + UI) — depends on TASK-023; can dispatch now.
+- **TASK-025** (error translation layer) — depends on TASK-024; can dispatch after 024.
+- **TASK-026** — still pending merge; eval run is the final gate.
+
+## Wall-clock
+- Worker: ~7 min for 16 tests + 5 new files + 3 extended files
+- Team-lead fix + merge + closure: ~3 min
+- Total: ~10 min vs 4h estimate (significant under-shoot — spec was unambiguous + worktree base from TASK-022 gave a strong starting point)
