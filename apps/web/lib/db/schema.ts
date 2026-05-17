@@ -25,6 +25,7 @@ import {
   timestamp,
   integer,
   customType,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
@@ -151,37 +152,49 @@ export const automations = pgTable("automations", {
 // runs — execution log per automation run
 // ---------------------------------------------------------------------------
 
-export const runs = pgTable("runs", {
-  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+export const runs = pgTable(
+  "runs",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
 
-  // FK to automations.id — cascade delete (runs are meaningless without the parent)
-  automationId: uuid("automation_id")
-    .notNull()
-    .references(() => automations.id, { onDelete: "cascade" }),
+    // FK to automations.id — cascade delete (runs are meaningless without the parent)
+    automationId: uuid("automation_id")
+      .notNull()
+      .references(() => automations.id, { onDelete: "cascade" }),
 
-  // Reference to the n8n execution; null if n8n hasn't acknowledged the run yet
-  n8nExecutionId: text("n8n_execution_id"),
+    // Reference to the n8n execution; null if n8n hasn't acknowledged the run yet
+    n8nExecutionId: text("n8n_execution_id"),
 
-  // 'running' | 'success' | 'failed' | 'cancelled'
-  status: text("status").notNull(),
+    // 'running' | 'success' | 'failed' | 'cancelled'
+    status: text("status").notNull(),
 
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
-  finishedAt: timestamp("finished_at", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
 
-  // Wall-clock duration in milliseconds
-  durationMs: integer("duration_ms"),
+    // Wall-clock duration in milliseconds
+    durationMs: integer("duration_ms"),
 
-  // User-friendly Dutch error message for the dashboard
-  errorMessage: text("error_message"),
+    // User-friendly Dutch error message for the dashboard
+    errorMessage: text("error_message"),
 
-  // Raw n8n error payload for internal debugging
-  errorDetails: jsonb("error_details"),
+    // Raw n8n error payload for internal debugging
+    errorDetails: jsonb("error_details"),
 
-  // How many items were processed (e.g. emails handled, rows inserted)
-  itemsProcessed: integer("items_processed"),
+    // How many items were processed (e.g. emails handled, rows inserted)
+    itemsProcessed: integer("items_processed"),
 
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // Unique constraint that makes upsert-by-(automation_id, n8n_execution_id) safe and
+    // idempotent. On-demand sync calls upsertRunFromExecution on every page load; without
+    // this constraint duplicate rows would accumulate for the same n8n execution.
+    uniqueIndex("runs_automation_n8n_execution_unique").on(
+      table.automationId,
+      table.n8nExecutionId,
+    ),
+  ],
+);
 
 // ---------------------------------------------------------------------------
 // connections — OAuth connections to external services
