@@ -8,6 +8,8 @@ estimated_hours: 4
 created: 2026-05-17
 dependencies: []
 files:
+  - package.json  # root, for pnpm workspace
+  - pnpm-workspace.yaml
   - apps/web/package.json
   - apps/web/tsconfig.json
   - apps/web/next.config.ts
@@ -45,9 +47,12 @@ Create a working Next.js 15 (App Router) application with our standard tech stac
 ## Implementation notes
 
 - Use `pnpm` as package manager (workspaces ready for monorepo growth)
+- **Initialize the pnpm monorepo at repo root**: create root `package.json` + `pnpm-workspace.yaml` pointing to `apps/*` and `packages/*`. The monorepo is not yet initialized — `apps/web/`, `apps/workers/`, `apps/n8n-config/` are empty placeholders today.
 - Follow conventions in `.claude/agents/app-engineer.md`
 - Inter font via `next/font/google`
 - Initialize shadcn/ui with neutral base color (accent color decision is separate Tier 3 task)
+- **n8n env vars in `lib/env.ts`**: include `N8N_API_URL` and `N8N_API_KEY` in the Zod schema (see `.env.example` for naming), but do NOT add any n8n client code in this task. Rationale: hosting model is moving toward customer-configurable n8n endpoints (see `docs/02-architecture.md` Decision 1) — for scaffold, env-level validation is enough.
+- Match script names to what `.github/workflows/ci.yml` already invokes (read that file first to avoid CI mismatch)
 - Do NOT add: auth (separate task), database (separate task), AI SDK (separate task) — keep this scaffold minimal
 
 ## Out of scope

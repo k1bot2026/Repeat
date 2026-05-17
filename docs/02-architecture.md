@@ -73,7 +73,7 @@ Everything in the dotted box runs on a single Hetzner VPS (CX32, Falkenstein DE)
 - We translate n8n errors to user-friendly Dutch
 - Need to track n8n version, pin and upgrade deliberately
 
-**Critical pre-launch check**: Verify n8n licensing for our embedded SaaS use case. See `docs/research/n8n-licensing.md`.
+**Licensing & hosting model**: Long-term hosting model is **customer-self-hosted n8n** (decided 2026-05-17), placing our use unambiguously under n8n's Sustainable Use License — we ship a tool that talks to n8n, we don't resell n8n hosting. Architectural implication: n8n endpoint URL + API key must be **configurable per tenant** from day one, not a single global instance. The PoC may still run a shared/demo n8n for friendly demos; that decision lives in TASK-003. See `backlog/done/TASK-001-verify-n8n-license.md` for the full reasoning and `backlog/tier-3-synchronous/TASK-003-reconcile-hosting-model.md` for open ICP/demo-strategy questions.
 
 ### Decision 2: Templates over freeform workflow building
 
@@ -370,7 +370,7 @@ Test recovery quarterly.
 
 ## Open questions / decisions deferred
 
-- [ ] **n8n licensing**: confirm OK for our use (week 1)
+- [ ] **Reconcile self-host hosting model with target ICP** ("55-year-old bakery owner") — see TASK-003, target end of week 3
 - [ ] Pricing model (post-PoC)
 - [ ] Multi-region for EU compliance edge cases (post-PoC)
 - [ ] White-label option for partners (post-PoC, if validated)

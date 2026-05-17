@@ -148,7 +148,6 @@ Run inside Claude Code (`claude` in this dir):
 
 ## Critical pre-launch items (don't forget)
 
-- [ ] **n8n licensing check** — confirm our embedded usage is OK under their license. See `docs/research/n8n-licensing.md`
 - [ ] **Domain registration** — repeat.app, repeat.nl, or alternative
 - [ ] **Privacy policy + ToS** — needed before first external user
 - [ ] **GDPR basis documented** — what data we process and why
