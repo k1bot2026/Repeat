@@ -3,9 +3,11 @@ id: TASK-024
 title: Run history — sync n8n executions to DB + display on detail page
 tier: 2
 agent: app-engineer
-status: review
+status: done
 estimated_hours: 5
+actual_hours: 0.3  # ~8 min agent + ~3 min team-lead merge + closure (no fix needed — APPROVE clean)
 created: 2026-05-17
+completed: 2026-05-18
 dependencies: [TASK-013, TASK-021, TASK-023]  # n8n client (executions API) + automations API + detail page
 files:
   - apps/web/lib/automations/runs-sync.ts  # the sync function
@@ -214,3 +216,40 @@ We deliberately pick the simplest viable mechanism for the PoC: **on-demand sync
   5. With n8n stopped → detail page still loads, history shows last-known data
 - [ ] Branch + commits referencing TASK-024
 - [ ] Task file frontmatter `status: review`
+
+## Completion notes — 2026-05-18
+
+Merged as a non-FF merge commit on top of TASK-027. 8 logical commits, 41 new tests (24 sync + 8 API + 9 component), 13 files changed (10 new + 3 modified). Total suite: 347 pass / 21 skip / 0 fail.
+
+### Review (`backlog/done/REVIEW_LOG.md`)
+- **Verdict**: APPROVE WITH NOTES — **no required actions before merge**. First clean review with zero fix needed.
+- **Recommendations (deferred)**:
+  1. `_journal.json` gap for migrations 0003 + 0004 — pre-existing project debt, not introduced by TASK-024. File as tier-1 cleanup if it bites later.
+  2. `RunList` props doc-nit (`automationStatus` not in spec's 3-prop list) — spec was incomplete; doc-only.
+
+### Worker judgment calls (7 — all SOUND per reviewer)
+1. Multi-column conflict target on `[runs.automationId, runs.n8nExecutionId]` matches index name in SQL.
+2. `errorMessage: null` per spec (TASK-025 owns translation).
+3. `itemsProcessed` deep-path access guarded + `try/catch`; returns null on shape mismatch.
+4. `instanceof Date` guard in `formatRelativeDutch` defends against JSON-roundtrip ISO strings.
+5. Hand-authored migration SQL (no DATABASE_URL in agent env) — structurally correct; index name matches schema annotation.
+6. Test count overage (24/8/9 vs 10+/6+/5+) — extras useful for TASK-025 paths.
+7. `t.runs.failedFallback = "Mislukt — bekijk de details"` verbatim per spec.
+
+### Worktree isolation HELD
+**First parallel dispatch after TASK-027 hardening landed.** Reviewer confirmed:
+- Main HEAD unchanged during dispatch (`16155ac` throughout agent's session)
+- Zero leak files in main
+- All 8 commits cleanly on `worktree-agent-a282a6da8a8221977` only
+
+TASK-027 prompt-level discipline is working. No follow-up `TASK-028-worktree-commit-guard` needed yet.
+
+### Unblocks
+- **TASK-025** (error translation) — ready to dispatch; can populate `runs.errorMessage` with Dutch text.
+- **Demo loop now code-complete** in terms of UX: signup → /welkom → intent → form → submit → detail → activate → see runs.
+- **Next big gap is NOT more code** — it's a production deployment + end-to-end smoke test with real Gmail + real n8n + real Bedrock.
+
+### Wall-clock
+- Worker: ~8 min for 41 tests + 13 files
+- Team-lead merge + closure: ~3 min
+- Total: ~11 min vs 5h estimate
