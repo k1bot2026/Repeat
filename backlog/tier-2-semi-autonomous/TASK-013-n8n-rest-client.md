@@ -3,7 +3,7 @@ id: TASK-013
 title: Build n8n REST API client with tenant-configurable endpoint
 tier: 2
 agent: automation-engineer
-status: ready
+status: review
 estimated_hours: 4
 created: 2026-05-17
 dependencies: [TASK-010, TASK-007]  # TASK-007 enables type-aware lint (no-floating-promises) — important for this task's async code
