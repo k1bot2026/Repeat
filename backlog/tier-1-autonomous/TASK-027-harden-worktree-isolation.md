@@ -3,7 +3,7 @@ id: TASK-027
 title: Harden worktree-isolation guidance — prevent main-tree leaks during agent dispatch
 tier: 1
 agent: claude
-status: ready
+status: review
 estimated_hours: 1
 created: 2026-05-18
 dependencies: []

@@ -76,6 +76,17 @@ Append to `backlog/done/TEAM_LEAD_LOG.md` for every meaningful action (dispatch,
 - Don't modify `docs/`, `CLAUDE.md`, `.claude/agents/*`, or `.claude/commands/*` — those are founder territory.
 - Don't try to fix code yourself. If a task is REQUEST CHANGES, the original worker agent fixes it (after founder decides to re-dispatch).
 
+## Worktree isolation — verify after every dispatch
+
+After every subagent dispatch returns (success or failure), apply these checks before doing anything else:
+
+- Immediately after a subagent completes, run `git status` on the **main** checkout. If there are any modified or untracked files NOT explicitly part of the orchestrator's own work, treat them as a leak.
+- Quarantine leak files via `git stash push <paths> -m "leak-from-<task>"` before merging the worktree branch.
+- After merge, drop the stash (the worktree branch contains the proper committed version).
+- Inspect `git log --oneline main..main@{1}` after the agent finishes — any new commits on main authored by the subagent are direct-commit leaks and indicate a more severe isolation break; flag immediately.
+
+Three leaks observed in TASK-021, TASK-022, TASK-023. Root cause hypothesis: persistent `cd` in Bash sessions plus tools resolving relative paths against the original cwd. Mitigation here is detection + cleanup, not prevention.
+
 ## Patterns that bit us (and you must avoid)
 
 These are concrete failure modes observed during the PoC build:

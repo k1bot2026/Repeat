@@ -139,6 +139,32 @@ Each worktree is a full copy that can be built/tested independently. Conflicts a
 
 The `/parallel-tasks` command suggests which tasks can run in parallel based on file overlap. Two agents working on the same file = conflict. Two agents working on different files = safe.
 
+### Known failure mode: worktree leaks
+
+The isolation pattern leaks. A subagent dispatched with `isolation: worktree` is *supposed* to confine all reads, writes, and commits to its own worktree directory — but in practice tools sometimes resolve paths against the main checkout instead, producing two leak shapes:
+
+- **Working-tree leak**: files appear as modified/untracked in main's working tree during the agent's session, even though the agent thinks it is working in its worktree. Hypothesis: persistent `cd` in a Bash session plus a later tool resolving a relative path against the original cwd.
+- **Direct-commit leak**: more severe — the agent's `git commit` lands a new commit on `main` (instead of on its `worktree-agent-*` branch). The merge may still absorb it cleanly, but the isolation contract is broken and a less-fortunate diff would have caused conflicts or lost work.
+
+Incidents to date:
+
+- **TASK-021 (deploy orchestrator)** — working-tree leak: `package.json` + `pnpm-lock.yaml` modifications appeared in main during the agent's `pnpm install`. Stashed before merge.
+- **TASK-022 (template selection form UI)** — working-tree leak recurrence, plus a stray `.claire/worktrees/agent-XXX/apps/web/tests/setup.ts` directory (typo of `.claude`, "placeholder" content) materialised in main.
+- **TASK-023 (automation detail / activate)** — working-tree leak AND first direct-commit leak: `d3ff864 chore: mark TASK-023 as review + document sonner` landed on `main` instead of the task branch.
+- **TASK-026 (AI intent parser landing)** — fourth occurrence: direct-commit leak `784b85d chore(TASK-026): mark task as review, add eval blocker note` on main. Contributing factor: the worktree had been branched from a stale base that did not yet contain the task spec file, so the agent's "edit" of the spec resolved to main.
+
+What the orchestrator must do post-dispatch (see `.claude/agents/team-lead.md` → `## Worktree isolation — verify after every dispatch` for the canonical checklist):
+
+- Run `git status` on the main checkout after every subagent dispatch returns. Any unexpected modified/untracked files = a working-tree leak; quarantine via `git stash push <paths> -m "leak-from-<task>"` before merging the worktree branch, then drop the stash after merge (the worktree branch carries the proper version).
+- Inspect `git log --oneline main..main@{1}` — any new commits on main authored by the subagent are direct-commit leaks; flag immediately.
+- Branch worktrees from the latest main HEAD, not from a stale base — stale bases force agents to "edit" files that don't exist in their branch, increasing leak risk.
+
+What the executing agent must do at start (see `## Worktree entry contract` in `.claude/agents/app-engineer.md` and `.claude/agents/automation-engineer.md`):
+
+- First action: `cd "<absolute worktree path>" && pwd` and confirm the output matches the expected worktree path. If it doesn't, stop and report.
+- Never use `/Volumes/ProjectData/repeat/` directly in any tool call — that path points at the main checkout. Use paths relative to the worktree root, or absolute paths prefixed with the worktree path.
+- Before any `git commit`, run `git rev-parse --show-toplevel` and verify it matches the expected worktree path.
+
 ## The backlog system
 
 Tasks are markdown files with YAML frontmatter, stored in tier-specific folders.
