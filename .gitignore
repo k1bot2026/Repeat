@@ -43,6 +43,7 @@ Thumbs.db
 # Claude Code work
 .claude/sessions/
 .claude/cache/
+.claude/worktrees/
 
 # Worktrees (created at runtime, not committed)
 repeat-worktrees/

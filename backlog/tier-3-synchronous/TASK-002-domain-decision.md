@@ -4,15 +4,18 @@ title: Decide on and register domain
 tier: 3
 agent: founder
 status: ready
-estimated_hours: 1
+estimated_hours: 2
 created: 2026-05-17
+deferred_on: 2026-05-17
 dependencies: []
 files: []
-roadmap_week: 1
-priority: high
+roadmap_week: 10
+priority: medium
 ---
 
 # Task: Domain decision
+
+> **Deferred 2026-05-17.** WHOIS check showed all `repeat.*` TLDs (`nl`/`com`/`app`/`io`/`eu`/`dev`) are registered, some since the 1980s. This widens the task beyond "pick a TLD" to "decide naming strategy" — either buy an aftermarket domain, accept a two-word variant (`getrepeat.*` etc.), or revisit the name itself. Founder decision: park this until product is closer to demo-ready (week 10 polish pass). Working name remains "Repeat" in code and docs in the meantime; impact of a later rename is limited if we keep brand strings out of code (use `t.app.title` consistently).
 
 ## Goal
 

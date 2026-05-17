@@ -52,6 +52,7 @@
 - **Version**: 4.x
 - **Why**: Productive, no naming gymnastics, agents handle it well
 - **Convention**: utility-first, custom components when patterns repeat 3+ times
+- **Config**: CSS-based — `@import "tailwindcss"` + `@theme { ... }` block in `apps/web/app/globals.css`. Tailwind v4 does **NOT** use `tailwind.config.ts` for typical use. Only create a JS/TS config if you need plugins or non-trivial content-path overrides.
 
 ### UI components: shadcn/ui
 
