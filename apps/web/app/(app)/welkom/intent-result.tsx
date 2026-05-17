@@ -93,10 +93,10 @@ function EmailTriageConfidentResult({ draftConfig, onStartOver }: EmailTriageCon
   return (
     <div className="space-y-4 rounded-xl border border-border bg-card p-6">
       <div>
-        <p className="text-sm text-muted-foreground">We denken dat dit past:</p>
-        <p className="mt-1 text-lg font-semibold">E-mailtriage</p>
+        <p className="text-sm text-muted-foreground">{t.onboarding.weThinkThisFits}</p>
+        <p className="mt-1 text-lg font-semibold">{t.templates.email_triage.name}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Houd je inbox overzichtelijk — automatisch.
+          {t.templates.email_triage.description}
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
@@ -105,14 +105,14 @@ function EmailTriageConfidentResult({ draftConfig, onStartOver }: EmailTriageCon
           onClick={() => router.push(href)}
           className="inline-flex items-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Ja, doorgaan →
+          {t.onboarding.confirmContinue}
         </button>
         <button
           type="button"
           onClick={() => router.push("/nieuw")}
           className="inline-flex items-center rounded-lg border border-border bg-background px-5 py-2 text-sm font-medium hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Iets anders
+          {t.onboarding.pickSomethingElse}
         </button>
       </div>
       <button
@@ -138,7 +138,7 @@ function OtherTemplateConfidentResult({ templateSlug, onStartOver }: OtherTempla
   return (
     <div className="space-y-4 rounded-xl border border-border bg-card p-6">
       <div>
-        <p className="text-sm text-muted-foreground">We denken:</p>
+        <p className="text-sm text-muted-foreground">{t.onboarding.weThinkUncertain}</p>
         <p className="mt-1 text-lg font-semibold">{displayName}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {t.onboarding.notYetAvailable.replace("%s", displayName)}

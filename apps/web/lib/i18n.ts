@@ -71,8 +71,12 @@ export const t = {
     exampleCardsTitle: "Voorbeelden:",
     inputPlaceholder: "Wat wil je laten regelen?",
     submit: "Verder",
+    weThinkThisFits: "We denken dat dit past:",
+    weThinkUncertain: "We denken:",
     matchConfident: "We denken dat dit past: %s. Doorgaan?",
     matchUncertain: "We denken %s, maar weten het niet zeker.",
+    confirmContinue: "Ja, doorgaan →",
+    pickSomethingElse: "Iets anders",
     noMatch:
       "We weten niet zeker wat het beste past. Kies zelf uit de lijst.",
     notYetAvailable: "%s werkt nog niet — we werken eraan.",
