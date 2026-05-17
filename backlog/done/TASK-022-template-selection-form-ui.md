@@ -3,9 +3,11 @@ id: TASK-022
 title: Template selection page + email-triage config form UI (form-based MVP)
 tier: 2
 agent: app-engineer
-status: review
+status: done
 estimated_hours: 5
+actual_hours: 0.6  # ~15 min agent + ~5 min team-lead any-fix + merge + closure
 created: 2026-05-17
+completed: 2026-05-18
 dependencies: [TASK-012, TASK-021]  # auth + automations API
 files:
   - apps/web/app/(app)/layout.tsx  # first protected layout — calls auth.api.getSession()
@@ -140,3 +142,34 @@ User journey delivered:
 - [ ] No console errors / warnings in browser
 - [ ] Branch + commits referencing TASK-022
 - [ ] Task file frontmatter `status: review`
+
+## Completion notes — 2026-05-18
+
+Merged to main as commit `28090e7` (non-FF). Branch `task/TASK-022-template-ui` shipped 26 new tests (250/250 total) + new test infra (testing-library/react + jsdom).
+
+### Review (`backlog/done/REVIEW_LOG.md`)
+- **Verdict**: APPROVE WITH NOTES
+- **Issues**: 1 MINOR (3x `any` in RHF sub-component) + 3 NITs (placeholder English label, missing `?next=`, devDep sort)
+- **Action taken**: MINOR fix applied directly on TASK-022 branch (`0ec7121`) — replaced `any` with `Control<FormValues>`, `UseFormRegister<FormValues>`, `FieldErrors<FormValues>` from react-hook-form's own type exports. Suppressions removed. CI re-verified green.
+- **NITs deferred**: placeholder ID label replaced by TASK-023 (gone naturally); `?next=` preservation and devDep sort are non-load-bearing.
+
+### Worker judgment calls (3 — all SOUND)
+1. **`t.automation` (sg) + `t.automations` (pl) kept side by side** — different access paths, no collision risk.
+2. **`apps/web/app/page.tsx` marketing placeholder deleted** — was conflicting with `(app)/page.tsx` for the `/` URL under route group; middleware redirects unauth requests to `/inloggen` before layout fires.
+3. **`formSchema` separate from `emailTriageConfigSchema` with `toApiConfig()`** — RHF `useFieldArray` requires `{ value: string }[]` not `string[]`; intermediate schema mirrors API validation rules without duplication. `EmailTriageConfig` is the converted output type.
+
+### Worktree-leak observed AGAIN (TASK-021 pattern recurring)
+- Both TASK-022 and TASK-023 agents leaked file modifications into main's working tree during their session (matched what TASK-021 notes called out as "Bash persistent-cd combined with absolute paths during ops like `pnpm install`").
+- TASK-023 also leaked a **direct commit on main** (`d3ff864`) before its branch's merge — for spec frontmatter + sonner-docs update. Merge absorbed it cleanly but this is a new escalation of the same root-cause.
+- **Recommended follow-up**: small tier-1 task to update `.claude/agents/team-lead.md` (or this CLAUDE.md) with explicit "agents must `cd` into the worktree as first action, and verify `pwd` matches before running any tool" guidance. Also a script-level guard: a hook that errors out if `git commit` is run from main while a worktree-task is active.
+
+### Stale `.next/` cache
+- Post-merge typecheck on main initially failed referencing the deleted `app/page.tsx`. Cleared `.next/` (build cache only — safe) and CI re-ran clean.
+
+### Stray `.claire/` directory
+- A `.claire/worktrees/agent-aa0c05f6abccbd2db/apps/web/tests/setup.ts` (typo of `.claude`) with `"placeholder"` content appeared in main's working tree. Noise leak from a tool run that resolved `cd` incorrectly. Untouched by this commit; founder to decide whether to delete or investigate.
+
+### Unblocks
+- **TASK-023** (already done in worktree, needs review) — its branch is based on TASK-022 pre-fix, but the fix is `email-triage-form.tsx`-only so no overlap with TASK-023 changes.
+- **TASK-024 / 025** — ready to dispatch once TASK-023 merges.
+- **TASK-026** — still running, also based on pre-fix TASK-022, no overlap.
