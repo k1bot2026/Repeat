@@ -36,12 +36,13 @@ const clientSchema = z.object({
  * This prevents silent misconfigurations.
  */
 function createEnv() {
-  // During Next.js build, env vars for server schema may be absent.
-  // We use safeParse and fall back to empty strings for build-time skips,
-  // but in runtime we enforce the full schema.
-  const isBuildPhase =
-    process.env["NEXT_PHASE"] === "phase-production-build" ||
-    process.env["CI"] === "true";
+  // During Next.js's static build phase, server env vars may be absent.
+  // We use safeParse and fall back to defaults for build-time only.
+  // At runtime serving (next start), the full schema is enforced.
+  //
+  // Do NOT add a generic `CI=true` branch here: that would let a misconfigured
+  // production container silently skip secret validation. Flagged in TASK-010 review.
+  const isBuildPhase = process.env["NEXT_PHASE"] === "phase-production-build";
 
   if (isBuildPhase) {
     // During build, only validate client-side vars (they must be present even at build)
