@@ -143,3 +143,13 @@
 - **Checks**: typecheck EXIT 2 (2 errors) / lint exit 0 / test 103/103 pass / build exit 0
 - **PR**: branch worktree-agent-aeed6ea492e6ffbaf (HEAD d03c827)
 - **Status**: blocked — typecheck must be green before merge (CLAUDE.md: "Every commit must pass CI")
+
+### TASK-017 — Email-triage template structure (manual team-lead review)
+- **Verdict**: APPROVE
+- **Agent**: automation-engineer (worker), team-lead (manual review — Tier 1 transcription work, no review-agent dispatched to save round-trip)
+- **AC met**: 7/7 ✓
+- **Isolation check**: `worktree-agent-a949d8311656a4c0a` confirmed by worker
+- **CI**: typecheck 0, lint 0, test 103, build 0
+- **config-schema.ts review**: strict mode confirmed, `.nullable()` correctly used for notification/summary (not `.optional()`), `.min(1).max(3)` on classification_examples sub-arrays, z.enum for all union strings, HH:MM regex validator on summary.time, day_of_week `.optional()` inside summary (matches spec)
+- **Note (non-blocking)**: templates/email-triage/config-schema.ts lives outside apps/web/ so it's NOT covered by web app's typecheck/lint. TASK-018 will import it and surface any issues then.
+- **Merged**: FF
