@@ -3,7 +3,7 @@ id: TASK-020
 title: Credential + label injection layer (second-pass placeholder substitution)
 tier: 2
 agent: automation-engineer
-status: ready
+status: review
 estimated_hours: 3
 created: 2026-05-17
 dependencies: [TASK-013, TASK-014, TASK-018]
