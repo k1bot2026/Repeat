@@ -25,6 +25,81 @@ Daarna: laten we de eerste backlog-tasks aanmaken via product-architect.
 
 Claude leest, vat samen, en de `product-architect` agent maakt de eerste tasks aan in `backlog/tier-2-semi-autonomous/`.
 
+## Dev environment setup (eerste keer)
+
+Voor je code kunt draaien, één keer doen:
+
+### 1. Dependencies installeren
+
+```bash
+pnpm install
+```
+
+Vereist `pnpm 10+` en `node 20+`. Monorepo bevat `apps/web` (Next.js) en `packages/` (gedeelde libs, nog grotendeels leeg).
+
+### 2. Environment variables
+
+```bash
+cp .env.example .env.local
+```
+
+Vul in `.env.local` minimaal in:
+
+- `SESSION_SECRET` — genereer: `openssl rand -base64 32`
+- `ENCRYPTION_KEY` — idem `openssl rand -base64 32` (voor encrypted OAuth tokens, AES-256-GCM, TASK-014)
+- `DATABASE_URL` — laat default voor lokaal: `postgresql://repeat:repeat_dev_password@localhost:5432/repeat`
+- `N8N_API_URL` + `N8N_API_KEY` — alleen nodig zodra je n8n lokaal draait; env validation kent een build-fallback voor de PoC scaffold
+- `AWS_REGION=eu-central-1` + `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` — alleen nodig wanneer je AI-werk doet (TASK-008+). Frankfurt voor EU-residentie.
+- `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` — alleen voor sign-in + Gmail OAuth (TASK-012 / TASK-014); zie sectie "Google OAuth setup" hieronder
+- `INTERNAL_API_TOKEN` — shared secret tussen onze app en n8n workflows (TASK-019); `openssl rand -hex 32`
+
+### 3. PostgreSQL via Docker
+
+```bash
+docker compose -f infrastructure/docker/docker-compose.yml up -d postgres
+```
+
+Wacht ~3 seconden. Daarna migrations toepassen:
+
+```bash
+pnpm --filter web db:migrate
+```
+
+Verifieer (handig na elke schema-wijziging):
+
+```bash
+docker compose -f infrastructure/docker/docker-compose.yml exec postgres psql -U repeat -d repeat -c '\dt'
+```
+
+Verwacht na TASK-011: 4 tabellen (`automations`, `runs`, `connections`, `audit_logs`). Better Auth voegt `users`/`sessions`/`accounts`/`verifications` toe zodra TASK-012 gemerged is.
+
+### 4. Dev server
+
+```bash
+pnpm --filter web dev
+```
+
+Open http://localhost:3000 — homepage met "Repeat" + tagline rendert binnen ~8s.
+
+### 5. Google OAuth setup (later, voor TASK-012 / TASK-014)
+
+1. Ga naar https://console.cloud.google.com/
+2. Maak nieuw project ("Repeat Dev")
+3. APIs & Services → Credentials → Create OAuth 2.0 Client ID
+4. Application type: Web application
+5. Authorized redirect URIs:
+   - Sign-in: `http://localhost:3000/api/auth/callback/google`
+   - Gmail OAuth: `http://localhost:3000/api/oauth/gmail/callback`
+6. Kopieer Client ID + Secret naar `.env.local`
+7. Voor Gmail-templates: APIs & Services → Library → enable "Gmail API"
+
+### 6. AWS Bedrock setup (later, voor TASK-008)
+
+1. AWS Console → eu-central-1 (Frankfurt — EU-residentie vereist)
+2. Bedrock → Model access → request access voor `anthropic.claude-sonnet-4-5-*` en `anthropic.claude-haiku-4-5-*`
+3. IAM → create user "repeat-bedrock-dev" met policy `AmazonBedrockFullAccess` (PoC; tighten post-PoC)
+4. Maak access keys aan → kopieer naar `.env.local`
+
 ## Daily rhythm
 
 ### Start van dagsessie (10 min)
@@ -124,13 +199,14 @@ cd ~/projects/repeat        # always work here for your synchronous Tier 3 work
 Claude Code maakt automatisch worktrees aan voor parallel werk:
 
 ```bash
-~/projects/repeat-worktrees/
-├── agent-app-engineer-TASK-042/    # On branch feat/automation-list
-├── agent-automation-engineer-TPL-1/ # On branch feat/email-triage-template
-└── agent-qa-engineer-tests/         # On branch test/edge-cases
+.claude/worktrees/                                   # in-repo, gitignored
+├── agent-<harness-generated-id>/                    # branch: worktree-agent-<id>
+└── ...
 ```
 
-Elke worktree = eigen sandbox. Geen conflicten tijdens werk; conflicten worden gedetecteerd bij PR-merge.
+Elke worktree = eigen sandbox met een eigen branch. Geen conflicten tijdens werk; conflicten worden gedetecteerd bij merge naar `main`. De harness creëert worktrees automatisch wanneer een agent met `isolation: worktree` gedispatched wordt — jij hoeft niet handmatig `git worktree` te draaien.
+
+Worktrees blijven na agent-completion staan (om partial werk te kunnen salvagen bij stalls). Cleanup is `git worktree remove -f -f <path> && git branch -d worktree-agent-<id>` — door team-lead automatisch gedaan na merge.
 
 ### Branch-naamgeving
 
@@ -171,10 +247,10 @@ You only manually review when review-agent flags something.
 ## Quality gates (automatic)
 
 Every commit goes through CI:
-- `npm run typecheck` — must pass
-- `npm run lint` — must pass
-- `npm test` — must pass
-- `npm run build` — must succeed
+- `pnpm typecheck` — must pass
+- `pnpm lint` — must pass
+- `pnpm test` — must pass
+- `pnpm build` — must succeed
 
 If any fail: PR cannot merge. Agent must fix.
 
@@ -183,7 +259,7 @@ If any fail: PR cannot merge. Agent must fix.
 ### Code is mysteriously broken
 
 ```
-> Run `npm run typecheck` and `npm test`. Show me the errors.
+> Run `pnpm typecheck` and `npm test`. Show me the errors.
   Then: investigate the most recent commits for what might have caused this.
 ```
 

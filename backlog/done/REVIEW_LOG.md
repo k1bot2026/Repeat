@@ -94,3 +94,13 @@
 - **Checks**: typecheck exit 0 / lint exit 0 / test 36/36 pass / build exit 0
 - **PR**: branch worktree-agent-aa6da82b259efc291 (HEAD 3ff5c6f)
 - **Status**: pending founder merge — FF-merge feasible (branch is 2 commits ahead of c93cdcf on main)
+
+### TASK-013 — Build n8n REST API client with tenant-configurable endpoint
+- **Verdict**: APPROVE
+- **Agent**: automation-engineer
+- **Reviewed by**: review-agent at 2026-05-17T13:45:00Z
+- **AC met**: 12/12 ✓
+- **Issues**: none blocking
+- **Checks**: typecheck exit 0 / lint exit 0 / test 77/77 pass (41 in n8n module) / build exit 0
+- **PR**: branch worktree-agent-af184e94c5c0c8be5 (HEAD f35d64f)
+- **Status**: pending founder merge — FF-merge feasible
