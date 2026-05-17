@@ -1,20 +1,39 @@
 /**
  * Automation detail page — /automatisering/[id]
  *
- * PLACEHOLDER — full detail + test-run preview is a separate task (post TASK-022).
- * This page exists only so that the POST /api/automations redirect doesn't 404.
+ * Server component. Fetches the automation row server-side, renders the
+ * config summary and lifecycle action buttons.
  *
- * Displays a simple "created" confirmation with a link back to the dashboard.
+ * Auth: the (app) layout already validates the session, but this page repeats
+ * the check as a defensive guarantee per spec (TASK-023).
+ *
+ * Not-found handling: null return from getAutomation (not found or wrong user)
+ * → notFound() which triggers Next.js's built-in 404 page.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { t } from "@/lib/i18n";
+import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth/server";
+import { getAutomation } from "@/lib/automations/lifecycle";
+import { t, tDetail } from "@/lib/i18n";
+import { StatusBadge } from "@/components/automations/status-badge";
+import { ConfigSummary } from "@/components/automations/config-summary";
+import { AutomationActions } from "./automation-actions";
+import type { AutomationStatus } from "@/components/automations/status-badge";
+
+// ---------------------------------------------------------------------------
+// Metadata
+// ---------------------------------------------------------------------------
 
 export const metadata: Metadata = {
-  title: `${t.automationDetail.placeholderTitle} — ${t.app.title}`,
+  title: `${t.app.title}`,
 };
+
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
 
 type AutomationDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -23,26 +42,74 @@ type AutomationDetailPageProps = {
 export default async function AutomationDetailPage({
   params,
 }: AutomationDetailPageProps) {
-  // Awaited per Next.js 15 dynamic params convention.
+  // Next.js 15: params are a Promise, must be awaited.
   const { id } = await params;
 
+  // Defensive auth check — layout already does this, but page-level guarantee.
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) {
+    redirect("/inloggen");
+  }
+
+  // Load the automation row (authz-gated to session.user.id).
+  const automation = await getAutomation(id, session.user.id);
+  if (!automation) {
+    notFound();
+  }
+
+  // Resolve a human-readable template name from i18n.
+  // template_id in DB uses underscore (email_triage) but i18n key uses underscore too.
+  // We use a safe accessor with fallback.
+  const templateSlug = automation.templateId; // e.g. "email-triage"
+  const i18nTemplateKey = templateSlug.replace(/-/g, "_") as keyof typeof t.templates;
+  const templateName =
+    i18nTemplateKey in t.templates &&
+    typeof t.templates[i18nTemplateKey] === "object" &&
+    "name" in (t.templates[i18nTemplateKey] as Record<string, unknown>)
+      ? (t.templates[i18nTemplateKey] as { name: string }).name
+      : templateSlug;
+
+  // Format creation date in Dutch locale.
+  const createdOnFormatted = automation.createdAt.toLocaleDateString("nl-NL", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  const status = automation.status as AutomationStatus;
+
   return (
-    <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
-      <div className="text-5xl" aria-hidden="true">
-        ✅
+    <div className="space-y-8 max-w-2xl">
+      {/* Back link */}
+      <Link
+        href="/"
+        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+      >
+        {tDetail.backToDashboard}
+      </Link>
+
+      {/* Page header */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold tracking-tight">{templateName}</h1>
+          <StatusBadge status={status} />
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {tDetail.createdOn}{" "}
+          <time dateTime={automation.createdAt.toISOString()}>
+            {createdOnFormatted}
+          </time>
+        </p>
       </div>
-      <h1 className="text-2xl font-bold tracking-tight">
-        {t.automationDetail.placeholderTitle}
-      </h1>
-      <p className="text-sm text-muted-foreground max-w-sm">
-        {t.automationDetail.placeholderDescription}
-      </p>
-      <p className="text-xs text-muted-foreground font-mono">
-        ID: {id}
-      </p>
-      <Button asChild>
-        <Link href="/">{t.automationDetail.backToDashboard}</Link>
-      </Button>
+
+      {/* Config summary card */}
+      <section className="rounded-lg border border-border bg-card p-6 space-y-4">
+        <h2 className="text-base font-semibold">Instellingen</h2>
+        <ConfigSummary templateSlug={templateSlug} config={automation.config} />
+      </section>
+
+      {/* Lifecycle action buttons */}
+      <AutomationActions automationId={id} status={status} />
     </div>
   );
 }
