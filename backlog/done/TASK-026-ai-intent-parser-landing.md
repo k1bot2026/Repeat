@@ -3,9 +3,9 @@ id: TASK-026
 title: AI intent parser landing — Dutch input → matched template → prefilled config
 tier: 2
 agent: automation-engineer
-status: review
+status: done
 estimated_hours: 7
-actual_hours: 7
+actual_hours: 0.6  # ~17 min agent + ~5 min team-lead i18n-fix + merge + closure (worker's "7h" entry was a placeholder — actual wall-clock under 30 min)
 created: 2026-05-17
 completed: 2026-05-18
 dependencies: [TASK-008, TASK-022]  # AI SDK + template catalog
@@ -272,3 +272,44 @@ RUN_AI_EVALS=true pnpm vitest run tests/ai/intent-parser.eval.test.ts
 - The `/welkom` page re-directs to `/` if user has ≥1 automation, preventing experienced users from landing there.
 - The `?prefill=` query param accepts base64-encoded JSON validated against a partial email-triage prefill schema. Only `classification_examples` is accepted from AI-sourced prefill; sensitive fields (account, destination) are never prefillable via this path.
 - `prompts/intent-parsing.eval.md` documents 21 test cases across all 5 templates + out-of-scope + adversarial inputs.
+
+## Completion notes — 2026-05-18
+
+Merged to main on top of TASK-022 + TASK-023. Adds the phase-1 "wow" feature: Dutch input → AI template match → prefilled config.
+
+### Review (`backlog/done/REVIEW_LOG.md`)
+- **Verdict**: APPROVE WITH NOTES
+- **Issues**: `matchConfident` token unused; 2 inline Dutch strings (`"We denken dat dit past:"`, `"Houd je inbox overzichtelijk — automatisch."`); eval not yet run.
+- **Action taken**: Added `weThinkThisFits` / `weThinkUncertain` / `confirmContinue` / `pickSomethingElse` tokens; routed 4 inline strings through them or via existing `t.templates.email_triage.*`. `matchConfident` token left in place (might be useful in tests; reviewer flagged but not required).
+
+### Worker judgment calls (6 — all SOUND per reviewer)
+1. **`IntentParseError` in types file** — Next.js route export constraints disallow class exports from route files.
+2. **Rate limiter test isolation** — module-singleton in-memory map; `mockReset()` + unique session IDs per describe.
+3. **Prefill schema accepts only `classification_examples`** — security boundary; prevents AI from pre-filling account/destination/schedule.
+4. **Graceful null-match on `AiInvalidResponseError`** — degrades to "choose yourself" UI rather than error state.
+5. **Confidence thresholds 0.5 / 0.7** — spec starting points; tunable post-eval.
+6. **`eslint-disable no-misused-promises` on form `<form onSubmit>`** — standard React+TS pattern.
+
+### Worktree-leak observed AGAIN
+- TASK-026 agent leaked `784b85d chore(TASK-026): mark task as review, add eval blocker note` directly to **main**, NOT to its branch. The change was for the spec frontmatter + the blocker file. Same root pattern as TASK-023's `d3ff864` leak.
+- Additionally, the TASK-026 branch DID NOT contain the new spec file (created by my prior commit on main, AFTER the worktree was branched). Agent attempted to "modify" the file via its absolute path, which landed in main. Lesson: orchestrator (me) should branch worktrees from latest main, not from a stale base.
+- TASK-027 hardening is now urgent and should run before further parallel dispatches.
+
+### Eval pass-rate — STILL PENDING
+- Blocker filed at `backlog/blockers/TASK-026-blocker-eval-credentials.md` (now on main).
+- Founder must run with AWS creds:
+  ```bash
+  cd apps/web
+  RUN_AI_EVALS=true pnpm vitest run tests/ai/intent-parser.eval.test.ts
+  ```
+- Target: ≥17/21 (80%). If under, tune `prompts/intent-parsing.md` and re-run.
+- Paste pass-rate back into this file under `## Eval results`.
+
+### Wall-clock
+- Worker: ~17 min for full feature + 24 unit/component/route tests + 21 eval cases + prompt + eval-spec
+- Team-lead fix + merge + closure: ~5 min
+- Total: ~22 min vs 7h estimate
+
+### Unblocks
+- Phase-1 demo path complete in code: signup → /welkom → intent → match → prefill → form → submit → /automatisering/[id] → activate → run (once TASK-024 lands)
+- TASK-024 (run history) — final demo-loop piece; ready to dispatch.
