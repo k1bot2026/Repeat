@@ -28,7 +28,8 @@ Users can register and log in using email/password OR Google OAuth. Sessions sto
 
 ## Acceptance criteria
 
-- [ ] Better Auth latest installed with the Drizzle (postgres-js) adapter
+- [ ] Better Auth latest installed with the Drizzle adapter
+- [ ] **Better Auth configured to use UUID v4 for user IDs** — matches the `uuid` type declared in TASK-011 for `automations.user_id`, `connections.user_id`, `audit_logs.user_id`. If Better Auth's default is non-UUID strings, override via its ID generator option.
 - [ ] Better Auth's auth tables (`users`, `sessions`, `accounts`, `verifications`) added to our schema in `lib/db/schema.ts`, and a follow-up migration committed
 - [ ] FKs from `automations.user_id`, `connections.user_id`, `audit_logs.user_id` updated to reference `users.id` (separate migration file)
 - [ ] `apps/web/lib/auth/server.ts` exports the configured `auth` instance

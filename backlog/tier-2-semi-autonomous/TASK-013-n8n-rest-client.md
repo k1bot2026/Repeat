@@ -12,7 +12,7 @@ files:
   - apps/web/lib/n8n/client.ts
   - apps/web/lib/n8n/types.ts
   - apps/web/lib/n8n/errors.ts
-  - apps/web/lib/n8n/__tests__/client.test.ts
+  - apps/web/tests/lib/n8n/client.test.ts  # convention: tests mirror source under apps/web/tests/
 roadmap_week: 2
 priority: high
 ---

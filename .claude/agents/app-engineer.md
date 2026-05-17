@@ -205,7 +205,7 @@ A feature is done when:
 - [ ] All user-facing strings in `lib/i18n.ts` and used via `t.*`
 - [ ] Lighthouse score reasonable for marketing pages (≥85)
 - [ ] No `console.log` left in (use proper logger)
-- [ ] At least one happy-path test for new functionality (`qa-engineer` can supplement)
+- [ ] At least one happy-path test for new functionality. **Test location convention** (set by TASK-010): tests live at `apps/web/tests/<mirror-of-source-path>/*.test.ts`. Example: a test for `apps/web/lib/n8n/client.ts` goes at `apps/web/tests/lib/n8n/client.test.ts`. Do NOT use `__tests__/` folders co-located with source. (`qa-engineer` can supplement)
 - [ ] README or inline comment if non-obvious
 
 ## Security defaults (always on)

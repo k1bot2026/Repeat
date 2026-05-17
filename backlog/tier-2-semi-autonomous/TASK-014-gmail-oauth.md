@@ -9,7 +9,7 @@ created: 2026-05-17
 dependencies: [TASK-011, TASK-012, TASK-013]
 files:
   - apps/web/lib/crypto/encryption.ts
-  - apps/web/lib/crypto/__tests__/encryption.test.ts
+  - apps/web/tests/lib/crypto/encryption.test.ts  # convention: tests mirror source under apps/web/tests/
   - apps/web/lib/oauth/gmail.ts
   - apps/web/app/api/oauth/gmail/start/route.ts
   - apps/web/app/api/oauth/gmail/callback/route.ts

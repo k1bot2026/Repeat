@@ -10,7 +10,7 @@ dependencies: [TASK-010]
 files:
   - apps/web/package.json  # add pino, pino-pretty
   - apps/web/lib/logger.ts
-  - apps/web/lib/__tests__/logger.test.ts
+  - apps/web/tests/lib/logger.test.ts  # convention: tests mirror source under apps/web/tests/
 roadmap_week: 2
 ---
 

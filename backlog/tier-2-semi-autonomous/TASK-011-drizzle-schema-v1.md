@@ -35,7 +35,7 @@ Working Drizzle ORM setup with PostgreSQL 16. The v1 application schema (excludi
   - `audit_logs` (id uuid PK, user_id uuid nullable, action text, resource_type text nullable, resource_id text nullable, metadata jsonb nullable, ip_address inet nullable, user_agent text nullable, created_at)
   - **NOT users** — that's Better Auth's table, comes in TASK-012
 - [ ] All ids are uuid, all timestamps are `timestamptz` stored in UTC
-- [ ] Drizzle relations defined: `runs.automation_id → automations.id` with `onDelete: 'cascade'`; `automations.user_id`, `connections.user_id`, `audit_logs.user_id` reference `auth.users` once TASK-012 lands (use `text` or `uuid` placeholder for now, document)
+- [ ] Drizzle relations defined: `runs.automation_id → automations.id` with `onDelete: 'cascade'`. The user_id columns on `automations`, `connections`, `audit_logs` are typed `uuid notNull` (matching the UUID v4 PK type that TASK-012 will configure Better Auth to use); the actual FK constraint to `users.id` is added in TASK-012's follow-up migration, NOT here.
 - [ ] `apps/web/lib/db/index.ts` exports a singleton `db` client (postgres-js driver)
 - [ ] Scripts in `apps/web/package.json`:
   - `db:generate` → `drizzle-kit generate`
