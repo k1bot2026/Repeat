@@ -170,7 +170,7 @@ describe("createAutomation", () => {
     expect(mockValues).toHaveBeenCalledOnce();
 
     // Inspect what was inserted
-    const insertValues = mockValues.mock.calls[0]?.[0] as Record<string, unknown>;
+    const insertValues = (mockValues.mock.calls as unknown[][])[0]?.[0] as Record<string, unknown>;
     expect(insertValues).toBeDefined();
     expect(insertValues).toMatchObject({
       userId: "user-uuid-123",
