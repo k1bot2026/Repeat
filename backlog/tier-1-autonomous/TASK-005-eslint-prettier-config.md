@@ -25,7 +25,8 @@ Standard linting and formatting set up so all subsequent code follows consistent
 - [ ] `eslint.config.js` (flat config, not `.eslintrc.*`) in repo root
 - [ ] ESLint 9 with `@typescript-eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-next`
 - [ ] Rules: no `any`, no `@ts-ignore`, no unused vars (with `_` prefix exception)
-- [ ] `.prettierrc` with: semi, single quotes, trailing comma, 100 char width, 2-space tab
+- [ ] `.prettierrc` with: semi, double quotes, trailing comma, 100 char width, 2-space tab
+  (changed from "single quotes" 2026-05-17 to match TASK-010 scaffold output and avoid a churn-only reformat)
 - [ ] `.prettierignore` excludes node_modules, .next, build outputs, lock files
 - [ ] `pnpm lint` runs ESLint across `apps/` and `packages/`
 - [ ] `pnpm format` runs Prettier
