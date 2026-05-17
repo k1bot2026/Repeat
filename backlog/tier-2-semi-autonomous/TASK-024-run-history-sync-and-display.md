@@ -3,7 +3,7 @@ id: TASK-024
 title: Run history — sync n8n executions to DB + display on detail page
 tier: 2
 agent: app-engineer
-status: ready
+status: review
 estimated_hours: 5
 created: 2026-05-17
 dependencies: [TASK-013, TASK-021, TASK-023]  # n8n client (executions API) + automations API + detail page
