@@ -7,10 +7,15 @@
     "build": "pnpm --filter web build",
     "typecheck": "pnpm --filter web typecheck",
     "lint": "pnpm --filter web lint",
+    "format": "prettier --write --no-error-on-unmatched-pattern \"apps/**/*.{ts,tsx,js,mjs,json,css,md}\" \"packages/**/*.{ts,tsx,js,mjs,json}\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern \"apps/**/*.{ts,tsx,js,mjs,json,css,md}\" \"packages/**/*.{ts,tsx,js,mjs,json}\"",
     "test": "pnpm --filter web test"
   },
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.3"
   }
 }

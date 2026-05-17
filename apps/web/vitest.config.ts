@@ -8,11 +8,7 @@ export default defineConfig({
     environment: "node",
     passWithNoTests: true,
     include: ["tests/**/*.{test,spec}.{ts,tsx}", "**/*.{test,spec}.{ts,tsx}"],
-    exclude: [
-      "**/node_modules/**",
-      "**/.next/**",
-      "**/dist/**",
-    ],
+    exclude: ["**/node_modules/**", "**/.next/**", "**/dist/**"],
   },
   resolve: {
     alias: {

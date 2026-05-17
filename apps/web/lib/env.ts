@@ -10,9 +10,7 @@ import { z } from "zod";
  */
 const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  SESSION_SECRET: z
-    .string()
-    .min(32, "SESSION_SECRET must be at least 32 characters"),
+  SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
 
   // n8n connection — must be configurable per tenant (see docs/02-architecture.md Decision 1).
   // For the scaffold/PoC we validate a single global endpoint; per-tenant override comes later.
@@ -25,9 +23,7 @@ const serverSchema = z.object({
  * These ARE included in the browser bundle — keep them non-sensitive.
  */
 const clientSchema = z.object({
-  NEXT_PUBLIC_APP_URL: z
-    .string()
-    .url("NEXT_PUBLIC_APP_URL must be a valid URL"),
+  NEXT_PUBLIC_APP_URL: z.string().url("NEXT_PUBLIC_APP_URL must be a valid URL"),
 });
 
 /**
@@ -52,10 +48,7 @@ function createEnv() {
 
     return {
       // Server vars — provide defaults for build, will be enforced at runtime
-      NODE_ENV: (process.env["NODE_ENV"] ?? "production") as
-        | "development"
-        | "test"
-        | "production",
+      NODE_ENV: (process.env["NODE_ENV"] ?? "production") as "development" | "test" | "production",
       SESSION_SECRET: process.env["SESSION_SECRET"] ?? "",
       N8N_API_URL: process.env["N8N_API_URL"] ?? "http://localhost:5678/api/v1",
       N8N_API_KEY: process.env["N8N_API_KEY"] ?? "",
@@ -82,23 +75,21 @@ function createEnv() {
   if (!serverResult.success) {
     errors.push(
       ...serverResult.error.issues.map(
-        (issue) => `[server] ${issue.path.join(".")}: ${issue.message}`
-      )
+        (issue) => `[server] ${issue.path.join(".")}: ${issue.message}`,
+      ),
     );
   }
 
   if (!clientResult.success) {
     errors.push(
       ...clientResult.error.issues.map(
-        (issue) => `[client] ${issue.path.join(".")}: ${issue.message}`
-      )
+        (issue) => `[client] ${issue.path.join(".")}: ${issue.message}`,
+      ),
     );
   }
 
   if (errors.length > 0) {
-    throw new Error(
-      `Invalid environment variables:\n${errors.map((e) => `  - ${e}`).join("\n")}`
-    );
+    throw new Error(`Invalid environment variables:\n${errors.map((e) => `  - ${e}`).join("\n")}`);
   }
 
   return {
