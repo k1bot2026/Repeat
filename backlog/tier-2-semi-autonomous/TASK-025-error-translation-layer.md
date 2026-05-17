@@ -3,7 +3,7 @@ id: TASK-025
 title: Error translation layer — n8n / system errors → Dutch user messages
 tier: 2
 agent: app-engineer
-status: ready
+status: review
 estimated_hours: 3
 created: 2026-05-17
 dependencies: [TASK-013, TASK-021, TASK-024]  # n8n errors + API routes + runs (so error msgs land in run rows)
