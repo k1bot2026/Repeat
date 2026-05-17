@@ -3,7 +3,7 @@ id: TASK-014
 title: Gmail OAuth flow with encrypted token storage + n8n credential injection
 tier: 2
 agent: app-engineer
-status: ready
+status: review
 estimated_hours: 5
 created: 2026-05-17
 dependencies: [TASK-007, TASK-011, TASK-012, TASK-013]  # TASK-007 enables type-aware lint (no-floating-promises) — important for this task's async OAuth code

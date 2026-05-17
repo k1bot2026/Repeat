@@ -205,6 +205,14 @@ export const connections = pgTable("connections", {
   // 'active' | 'expired' | 'revoked'
   status: text("status").notNull(),
 
+  /**
+   * Encrypted token metadata — added in TASK-014 (migration 0003).
+   * Shape (for Gmail): { iv, authTag, accessTokenCiphertext, refreshTokenCiphertext, expiresAt }
+   * All crypto values are hex-encoded. This flexible jsonb column also supports future providers.
+   * Option A chosen over dedicated columns: one migration, forward-compatible structure.
+   */
+  metadata: jsonb("metadata"),
+
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

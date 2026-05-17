@@ -27,6 +27,16 @@ const serverSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().min(1, "GOOGLE_CLIENT_ID is required").optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1, "GOOGLE_CLIENT_SECRET is required").optional(),
 
+  // Encryption key for AES-256-GCM token encryption — added in TASK-014.
+  // Must decode to exactly 32 bytes. Generate: openssl rand -base64 32
+  ENCRYPTION_KEY: z
+    .string()
+    .min(1, "ENCRYPTION_KEY is required")
+    .refine(
+      (v) => Buffer.from(v, "base64").length === 32,
+      "ENCRYPTION_KEY must be a base64-encoded 32-byte value (openssl rand -base64 32)",
+    ),
+
   // n8n connection — must be configurable per tenant (see docs/02-architecture.md Decision 1).
   // For the scaffold/PoC we validate a single global endpoint; per-tenant override comes later.
   N8N_API_URL: z.string().url("N8N_API_URL must be a valid URL"),
@@ -91,6 +101,8 @@ function createEnv() {
       BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"],
       GOOGLE_CLIENT_ID: process.env["GOOGLE_CLIENT_ID"],
       GOOGLE_CLIENT_SECRET: process.env["GOOGLE_CLIENT_SECRET"],
+      // 32 zero bytes in base64 — build-phase placeholder only, never used at runtime
+      ENCRYPTION_KEY: process.env["ENCRYPTION_KEY"] ?? Buffer.alloc(32).toString("base64"),
       N8N_API_URL: process.env["N8N_API_URL"] ?? "http://localhost:5678/api/v1",
       N8N_API_KEY: process.env["N8N_API_KEY"] ?? "",
       AWS_REGION: process.env["AWS_REGION"] ?? "eu-central-1",
@@ -115,6 +127,7 @@ function createEnv() {
     BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"],
     GOOGLE_CLIENT_ID: process.env["GOOGLE_CLIENT_ID"],
     GOOGLE_CLIENT_SECRET: process.env["GOOGLE_CLIENT_SECRET"],
+    ENCRYPTION_KEY: process.env["ENCRYPTION_KEY"],
     N8N_API_URL: process.env["N8N_API_URL"],
     N8N_API_KEY: process.env["N8N_API_KEY"],
     AWS_REGION: process.env["AWS_REGION"],
