@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 import { t } from "@/lib/i18n";
 
@@ -22,7 +23,10 @@ type RootLayoutProps = {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="nl" className={inter.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Toaster richColors closeButton />
+      </body>
     </html>
   );
 }
