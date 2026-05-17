@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   // Security headers
-  async headers() {
-    return [
+  headers() {
+    return Promise.resolve([
       {
         source: "/(.*)",
         headers: [
@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-    ];
+    ]);
   },
 };
 
