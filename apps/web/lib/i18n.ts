@@ -3,6 +3,11 @@
  * ALL user-facing text must come from this file — never inline Dutch in JSX.
  *
  * Usage: import { t } from "@/lib/i18n"; then use t.app.title, etc.
+ *
+ * Namespace notes:
+ *   t.automation  — singular: status labels, timestamps (legacy, kept for compat)
+ *   t.automations — plural: dashboard list, empty states, errors (added TASK-022)
+ *   t.templates   — template catalog strings (added TASK-022)
  */
 export const t = {
   app: {
@@ -126,6 +131,159 @@ export const t = {
       signIn: "Inloggen bij Repeat",
       signUp: "Account aanmaken bij Repeat",
     },
+  },
+  // ---------------------------------------------------------------------------
+  // automations — dashboard list, empty states, error codes (TASK-022)
+  // Note: t.automation (singular) is kept for backwards compat with status labels.
+  // ---------------------------------------------------------------------------
+  automations: {
+    pageTitle: "Jouw automatiseringen",
+    empty: {
+      title: "Je hebt nog geen automatiseringen",
+      description:
+        "Klik hieronder om je eerste automatisering in te stellen. Het duurt maar een paar minuten.",
+      cta: "Begin met je eerste",
+    },
+    card: {
+      lastRun: "Laatste keer gedraaid",
+      neverRun: "Nog niet gedraaid",
+      created: "Aangemaakt op",
+      viewDetail: "Bekijken",
+    },
+    statusBadge: {
+      active: "Actief",
+      inactive: "Inactief",
+      draft: "Concept",
+      error: "Probleem",
+      paused: "Gepauzeerd",
+    },
+    addNew: "Nieuwe automatisering",
+    errors: {
+      MISSING_CONNECTION:
+        "Eerst even je e-mail koppelen. We hebben toegang nodig om mails te lezen en labels te plaatsen.",
+      TEMPLATE_CONFIG_INVALID: "De instellingen zijn ongeldig. Controleer je invoer en probeer het opnieuw.",
+      TEMPLATE_NOT_FOUND: "Dit sjabloon bestaat niet. Probeer een ander sjabloon.",
+      N8N_ERROR: "De automatiseringsmotor werkt even niet. Probeer het later opnieuw.",
+      INTERNAL_ERROR: "Er ging iets mis. Probeer het nog eens.",
+      UNAUTHORIZED: "Je bent uitgelogd. Log opnieuw in.",
+      generic: "Er ging iets mis bij het aanmaken. Probeer het nog eens.",
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // templates — catalog + per-template strings (TASK-022)
+  // ---------------------------------------------------------------------------
+  templates: {
+    catalogTitle: "Wat wil je laten regelen?",
+    catalogDescription:
+      "Kies een voorbeeld dat bij je past. We stellen alles samen in.",
+    comingSoon: "Binnenkort",
+    available: "Kies dit",
+    email_triage: {
+      name: "E-mailtriage",
+      description: "Houd je inbox overzichtelijk — automatisch.",
+      detail:
+        "Repeat leest je e-mails, herkent wat urgent is, en houdt je inbox opgeruimd. Geen gedoe, wel overzicht.",
+    },
+    invoice_processing: {
+      name: "Factuurverwerking",
+      description: "Inkomende facturen automatisch verwerken.",
+    },
+    weekly_summary: {
+      name: "Weekoverzicht",
+      description: "Elke week een overzicht van wat er speelde.",
+    },
+    faq_responder: {
+      name: "Standaardvragen",
+      description: "Veelgestelde klantvragen automatisch beantwoorden.",
+    },
+    appointment_reminder: {
+      name: "Afspraakherinneringen",
+      description: "Klanten automatisch herinneren aan hun afspraak.",
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // emailTriageForm — config form for the email-triage template (TASK-022)
+  // ---------------------------------------------------------------------------
+  emailTriageForm: {
+    pageTitle: "E-mailtriage instellen",
+    pageDescription:
+      "Vertel ons hoe je inbox er nu uit ziet, dan zorgen wij voor de rest.",
+    sections: {
+      mailbox: "Je e-mailaccount",
+      examples: "Voorbeelden per categorie",
+      examplesHint:
+        "Geef voor elke categorie 1 tot 3 voorbeelden van e-mailonderwerpen of afzenders. Dit helpt ons jouw inbox te begrijpen.",
+      archiveNoise: "Ruis archiveren",
+      notification: "Meldingen",
+      summary: "Samenvatting",
+    },
+    fields: {
+      mailbox: "E-mailprovider",
+      mailboxGmail: "Gmail",
+      mailboxOutlook: "Outlook (binnenkort beschikbaar)",
+      account: "Ingelogd als",
+      accountNotConnected: "Nog niet verbonden",
+      connectGmail: "Verbind je Gmail",
+      examplesUrgent: "Urgente e-mails",
+      examplesUrgentPlaceholder: "Bijv. 'bestelling geannuleerd' of 'klacht'",
+      examplesImportant: "Belangrijke e-mails",
+      examplesImportantPlaceholder: "Bijv. 'nieuwe bestelling' of 'offerte'",
+      examplesNoise: "Ruis / onbelangrijk",
+      examplesNoisePlaceholder: "Bijv. 'nieuwsbrief' of 'promotie'",
+      addExample: "Voorbeeld toevoegen",
+      removeExample: "Verwijderen",
+      archiveNoise: "Ruis automatisch archiveren",
+      archiveNoiseDescription:
+        "E-mails die als ruis worden herkend, worden automatisch gearchiveerd.",
+      notificationEnabled: "Meldingen inschakelen",
+      notificationType: "Via welk kanaal?",
+      notificationTypeEmail: "E-mail",
+      notificationTypeWhatsapp: "WhatsApp",
+      notificationDestination: "Waarheen?",
+      notificationDestinationPlaceholderEmail: "jij@bedrijf.nl",
+      notificationDestinationPlaceholderWhatsapp: "+31612345678",
+      notificationOnlyUrgent: "Alleen melden bij urgente e-mails",
+      summaryEnabled: "Dagelijkse of wekelijkse samenvatting",
+      summaryFrequency: "Hoe vaak?",
+      summaryFrequencyDaily: "Dagelijks",
+      summaryFrequencyWeekly: "Wekelijks",
+      summaryTime: "Hoe laat?",
+      summaryDayOfWeek: "Op welke dag?",
+      summaryDayMonday: "Maandag",
+      summaryDayTuesday: "Dinsdag",
+      summaryDayWednesday: "Woensdag",
+      summaryDayThursday: "Donderdag",
+      summaryDayFriday: "Vrijdag",
+      summaryDaySaturday: "Zaterdag",
+      summaryDaySunday: "Zondag",
+    },
+    callout: {
+      noGmailTitle: "Verbind eerst je Gmail",
+      noGmailDescription:
+        "We hebben toegang tot je Gmail nodig om e-mails te kunnen sorteren. Klik hieronder om te verbinden.",
+      noGmailButton: "Gmail verbinden",
+    },
+    validation: {
+      exampleRequired: "Voer minimaal één voorbeeld in.",
+      exampleTooMany: "Maximaal 3 voorbeelden per categorie.",
+      destinationRequired: "Voer een bestemming in.",
+      timeFormat: "Tijd moet in HH:MM formaat zijn, bijv. '08:00'.",
+    },
+    submit: "Automatisering aanmaken",
+    submitting: "Aanmaken...",
+    successTitle: "Aangemaakt",
+  },
+
+  // ---------------------------------------------------------------------------
+  // automationDetail — placeholder detail page (TASK-022)
+  // ---------------------------------------------------------------------------
+  automationDetail: {
+    placeholderTitle: "Aangemaakt",
+    placeholderDescription:
+      "Je automatisering is ingesteld. De detailpagina met testrun-preview is binnenkort beschikbaar.",
+    backToDashboard: "Terug naar overzicht",
   },
 } as const;
 

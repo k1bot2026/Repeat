@@ -3,7 +3,7 @@ id: TASK-022
 title: Template selection page + email-triage config form UI (form-based MVP)
 tier: 2
 agent: app-engineer
-status: ready
+status: review
 estimated_hours: 5
 created: 2026-05-17
 dependencies: [TASK-012, TASK-021]  # auth + automations API

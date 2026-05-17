@@ -198,6 +198,10 @@
 
 - **Why**: Fast, ESM-native, Jest-compatible API
 - **E2E**: Playwright
+- **Component testing**: `@testing-library/react` + `@testing-library/user-event` + `jsdom` (added TASK-022)
+  - Per-file environment override via `@vitest-environment jsdom` comment
+  - DOM matchers extended via `@testing-library/jest-dom` in `tests/setup.ts`
+  - Global setup file: `apps/web/tests/setup.ts`
 
 ### Type-check separate from build
 
