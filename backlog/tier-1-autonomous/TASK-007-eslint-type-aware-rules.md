@@ -3,7 +3,7 @@ id: TASK-007
 title: Enable type-aware ESLint rules
 tier: 1
 agent: app-engineer
-status: in-progress
+status: review
 estimated_hours: 0.5
 created: 2026-05-17
 dependencies: [TASK-005]
