@@ -104,3 +104,30 @@
 - **Checks**: typecheck exit 0 / lint exit 0 / test 77/77 pass (41 in n8n module) / build exit 0
 - **PR**: branch worktree-agent-af184e94c5c0c8be5 (HEAD f35d64f)
 - **Status**: pending founder merge — FF-merge feasible
+
+### TASK-008 — Vercel AI SDK + Bedrock client
+- **Verdict**: APPROVE WITH NOTES
+- **Agent**: app-engineer
+- **Reviewed by**: review-agent at 2026-05-17T15:50:00Z
+- **AC met**: 8/8 ✓ (all AC fully met)
+- **Issues**:
+  1. `docs/03-tech-stack.md` not updated: lines 76, 109, and 256 still reference `@ai-sdk/anthropic` (the direct Anthropic adapter) instead of `@ai-sdk/amazon-bedrock`. Non-blocking but diverges from "no new dependencies without updating docs/03-tech-stack.md" convention. Follow-up task recommended.
+  2. WORKFLOW ANOMALY (noted once): agent committed directly to main (same isolation anomaly as TASK-006). Team-lead concern, not a code-quality issue.
+- **Checks**: typecheck exit 0 / lint exit 0 / test 94/94 pass (17 in ai/ module) / build exit 0
+- **Note**: agent reported 53 tests; actual count at review time is 94 (prior tasks also on main accumulated the others — not a discrepancy in AI test count, which is 17 as stated)
+- **Commit**: 60cc3af (on main)
+- **Status**: on main — keep; follow-up doc fix recommended
+
+### TASK-008 — AI SDK + Bedrock (retrospective manual team-lead review)
+- **Verdict**: APPROVE
+- **Agent**: app-engineer (worker), team-lead (manual review — review-agent stalled at verdict-writing step)
+- **Reviewed**: 2026-05-17 by team-lead in autopilot session
+- **AC met**: 8/8 ✓ per worker's final report
+- **CI on main**: typecheck 0, lint 0, test 94 (17 new in lib/ai/), build 0 — all green
+- **Forbidden-pattern grep**: clean (no console.log, no explicit `any`, no @ts-ignore in lib/ai/ or tests/lib/ai/)
+- **Code quality assessment**:
+  - lib/ai/client.ts: explicit `SECURITY: NEVER log prompt content` comment; `logger.debug` calls metadata-only (model, latencyMs, tokenUsage)
+  - lib/ai/errors.ts: exhaustive mapAiError covering 7 SDK error classes (APICallError 429→ratelimit / non-429→network, RetryError→timeout, NoObjectGeneratedError/TypeValidationError/JSONParseError→invalid, AISDKError→network, plain Error fallback with timeout-pattern detection)
+  - TS 5.7 patterns: `override readonly cause` + `Object.setPrototypeOf` for cross-module instanceof
+- **Anomaly**: agent committed directly to main (60cc3af) instead of its worktree branch despite `isolation: worktree` dispatch. **Second occurrence** after TASK-006 (which committed only a stray status update). TASK-008 committed the entire feature outside its branch. Patterns hardening queued for `.claude/agents/team-lead.md`.
+- **Merged**: yes (already on main as 60cc3af — retrospective verdict)
