@@ -8,6 +8,23 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
+
+// Mock @/lib/env BEFORE importing anything that transitively pulls in @/lib/db
+// (queries/automations now imports db, which validates env at module load).
+// vi.mock is hoisted to the top of the file, so it runs before the imports below.
+vi.mock("@/lib/env", () => ({
+  env: {
+    NODE_ENV: "test",
+    DATABASE_URL: "postgres://test:test@localhost:5432/test",
+    SESSION_SECRET: "test-secret-32-bytes-min-padded-padding",
+    ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"),
+  },
+}));
+
+vi.mock("@/lib/db", () => ({
+  db: {},
+}));
+
 import { automations, runs, connections, auditLogs } from "@/lib/db/schema";
 import { getAutomationsByUserId } from "@/lib/db/queries/automations";
 

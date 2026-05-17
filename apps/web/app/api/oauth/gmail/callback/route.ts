@@ -30,7 +30,7 @@ import { createConnection, updateConnectionN8nCredentialId } from "@/lib/db/quer
 import { createN8nClient } from "@/lib/n8n/client";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
-import { OAUTH_STATE_COOKIE, verifySignedState } from "@/app/api/oauth/gmail/start/route";
+import { OAUTH_STATE_COOKIE, verifySignedState } from "@/lib/oauth/state";
 
 const CONNECTIONS_PATH = "/instellingen/verbindingen";
 
