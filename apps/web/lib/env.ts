@@ -10,6 +10,9 @@ import { z } from "zod";
  */
 const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+    .default("info"),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
 
   // n8n connection — must be configurable per tenant (see docs/02-architecture.md Decision 1).
@@ -49,6 +52,14 @@ function createEnv() {
     return {
       // Server vars — provide defaults for build, will be enforced at runtime
       NODE_ENV: (process.env["NODE_ENV"] ?? "production") as "development" | "test" | "production",
+      LOG_LEVEL: (process.env["LOG_LEVEL"] ?? "info") as
+        | "fatal"
+        | "error"
+        | "warn"
+        | "info"
+        | "debug"
+        | "trace"
+        | "silent",
       SESSION_SECRET: process.env["SESSION_SECRET"] ?? "",
       N8N_API_URL: process.env["N8N_API_URL"] ?? "http://localhost:5678/api/v1",
       N8N_API_KEY: process.env["N8N_API_KEY"] ?? "",
@@ -61,6 +72,7 @@ function createEnv() {
 
   const serverResult = serverSchema.safeParse({
     NODE_ENV: process.env["NODE_ENV"],
+    LOG_LEVEL: process.env["LOG_LEVEL"],
     SESSION_SECRET: process.env["SESSION_SECRET"],
     N8N_API_URL: process.env["N8N_API_URL"],
     N8N_API_KEY: process.env["N8N_API_KEY"],
