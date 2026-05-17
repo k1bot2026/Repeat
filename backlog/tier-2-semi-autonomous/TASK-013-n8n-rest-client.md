@@ -6,7 +6,7 @@ agent: automation-engineer
 status: ready
 estimated_hours: 4
 created: 2026-05-17
-dependencies: [TASK-010]
+dependencies: [TASK-010, TASK-007]  # TASK-007 enables type-aware lint (no-floating-promises) — important for this task's async code
 files:
   - apps/web/package.json  # may add: nothing (uses native fetch + Zod from existing deps)
   - apps/web/lib/n8n/client.ts

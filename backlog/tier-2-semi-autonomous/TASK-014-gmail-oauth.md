@@ -6,7 +6,7 @@ agent: app-engineer
 status: ready
 estimated_hours: 5
 created: 2026-05-17
-dependencies: [TASK-011, TASK-012, TASK-013]
+dependencies: [TASK-007, TASK-011, TASK-012, TASK-013]  # TASK-007 enables type-aware lint (no-floating-promises) — important for this task's async OAuth code
 files:
   - apps/web/lib/crypto/encryption.ts
   - apps/web/tests/lib/crypto/encryption.test.ts  # convention: tests mirror source under apps/web/tests/
