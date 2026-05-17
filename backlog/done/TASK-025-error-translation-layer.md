@@ -3,9 +3,11 @@ id: TASK-025
 title: Error translation layer — n8n / system errors → Dutch user messages
 tier: 2
 agent: app-engineer
-status: review
+status: done
 estimated_hours: 3
+actual_hours: 0.4  # ~15 min agent + ~3 min team-lead merge/close (no review-agent — founder direct merge)
 created: 2026-05-17
+completed: 2026-05-18
 dependencies: [TASK-013, TASK-021, TASK-024]  # n8n errors + API routes + runs (so error msgs land in run rows)
 files:
   - apps/web/lib/errors/translate.ts  # the translator
@@ -213,3 +215,55 @@ Plus a "no-op" path: validation errors from Zod stay as field-level errors (alre
 - [ ] ux-designer reviewed all 10+ entries' copy (mark in task file: "designer-reviewed: 2026-05-XX")
 - [ ] Branch + commits referencing TASK-025
 - [ ] Task file frontmatter `status: review`
+
+## Completion notes — 2026-05-18
+
+Merged direct (no review-agent dispatched — founder direction: ship after own-eyeball). 391 tests pass / 21 skipped (eval). 4 logical commits in worktree.
+
+### What landed
+- Single source of truth: `lib/errors/dictionary.ts` with 10 entries
+- `translateError` + `translateExecutionError` (for runs-sync)
+- `respondWithError` helper used in all 6 automation API routes + runs route
+- `runs.errorMessage` now populated with Dutch (was null per TASK-024 deferral)
+- UI: `email-triage-form` and `automation-actions` use server `error.message` directly
+- `t.automations.errors.*` removed cleanly from i18n.ts (dictionary is SoT)
+- New `TokenExpiredError` marker class in `lib/oauth/`
+
+### Worker judgment calls (6 — all SOUND on review)
+1. `TemplateNotFoundError` / `TemplateConfigInvalidError` stay route-local (validation errors, not infra) — dictionary stays focused.
+2. `TokenExpiredError` defined in `lib/oauth/token-expired-error.ts` as contract; future task can wrap OAuth refresh failures.
+3. `MISSING_CONNECTION` HTTP 404 → 400 (request precondition, not missing resource).
+4. `N8nServerError` → 503 (was 500; semantically correct).
+5. `logSeverity`: warn for user-caused (missing connection, OAuth expired); error for internal (n8n auth, validation, unresolved placeholder, unknown).
+6. ux-designer copy review deferred to merge-gate as spec stated — copy is "good enough to ship" per spec note.
+
+### Worktree-leak observed AGAIN (5th occurrence, after TASK-027 hardening)
+`.claire/` typo dir leaked in the worktree → leaked to main checkout as untracked. Cleaned manually before merge. The TASK-027 prompt-level discipline didn't help for this specific leak pattern (file write to `.claire/...` absolute path). **TASK-028 (pre-commit hook guard) is now warranted** — guidance alone hasn't sufficed across all leak modes.
+
+Leak ledger:
+- TASK-021: working-tree leak (pnpm install)
+- TASK-022: working-tree leak + .claire stray
+- TASK-023: direct commit on main + leak
+- TASK-024: clean ✓ (first post-TASK-027)
+- TASK-026: direct commit on main + base-staleness
+- TASK-027: clean ✓
+- TASK-025: .claire stray + clean otherwise
+
+### Demo loop status
+**Code is now feature-complete for the Phase-1 demo:**
+- Signup → /welkom → AI intent → form → submit → detail → activate → run history → Dutch errors throughout
+
+What remains for "first working version" is **not code anymore** — it's:
+1. TASK-026 eval pass-rate confirmation (founder + AWS creds)
+2. Production deployment (Hetzner + Docker Compose + n8n + Caddy)
+3. Domain + DNS + SSL
+4. Real-world end-to-end smoke test with real Gmail + real Bedrock
+
+### Unblocks
+- Phase-1 demo loop is code-complete.
+- Next strategic move: pivot to devops (TASK to be filed) instead of more app-engineer features.
+
+### Wall-clock
+- Worker: ~15 min for 38 tests + 7 new files + 9 modified files
+- Team-lead merge + closure: ~3 min
+- Total: ~18 min vs 3h estimate
