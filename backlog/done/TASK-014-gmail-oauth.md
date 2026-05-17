@@ -3,9 +3,11 @@ id: TASK-014
 title: Gmail OAuth flow with encrypted token storage + n8n credential injection
 tier: 2
 agent: app-engineer
-status: review
+status: done
 estimated_hours: 5
+actual_hours: 0.6  # ~25 min agent + ~5 min review + ~3 min merge + closure
 created: 2026-05-17
+completed: 2026-05-17
 dependencies: [TASK-007, TASK-011, TASK-012, TASK-013]  # TASK-007 enables type-aware lint (no-floating-promises) — important for this task's async OAuth code
 files:
   - apps/web/lib/crypto/encryption.ts
@@ -89,3 +91,28 @@ A logged-in user can click "Verbind je Gmail" → go through Google OAuth → re
 - [ ] No `any`, no logged tokens, no inline Dutch strings in JSX
 - [ ] Branch + commits referencing TASK-014
 - [ ] Task file frontmatter `status: review`
+
+## Completion notes — 2026-05-17
+
+- **Isolation check WORKED**: `git branch --show-current` → `worktree-agent-aac2eb0628d7d97b5`. Fourth successful confirmation since the mitigation was added (no isolation anomalies since TASK-008).
+- Merged as **non-FF** (`cdd9021`) since the worktree branched at `a7fa378` and main was current.
+- Review verdict: **APPROVE WITH NOTES** (`REVIEW_LOG.md`).
+- Post-merge CI green on `main`: typecheck 0 / lint 0 / 153 tests / build clean.
+
+### 4 worker judgment calls (all SOUND per review-agent)
+
+1. **Signed HMAC-SHA256 cookie state** for CSRF: avoids DB round-trip; uses constant-time comparison. Sound.
+2. **Packed AES-256-GCM blob `iv:authTag:ciphertext`** for refresh token storage: workable; each token gets a unique IV.
+3. **n8n credential POST failure = fatal redirect** to error URL. Inline comment says "Non-fatal" but code redirects — code is correct, comment is misleading (logged as follow-up).
+4. **`vi.mock("@/lib/env", ...)` hoisted** before dynamic import in tests: correct ESM isolation pattern for Vitest.
+
+## Open follow-ups (non-blocking, captured for tracking)
+
+1. **`apps/web/lib/env.ts` lines 27–28**: make `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` REQUIRED (remove `.optional()`). Currently `gmail.ts` falls back to `?? ""` at lines 72, 99–100, 233–234 — silently sends empty `client_id` to Google instead of failing loudly at startup. Trivial fix; should be done before any external-user pilot. Add to a hardening sweep task.
+2. **`apps/web/app/api/oauth/gmail/callback/route.ts` line 202**: fix misleading "Non-fatal for the user experience" comment — the code DOES redirect to an error URL. Cosmetic.
+3. **`apps/web/tests/lib/crypto/encryption.test.ts` line 86**: rename `"wrong key throws"` test to `"throws on corrupted authTag (wrong-key equivalent)"` — the test proxies wrong-key via tampered authTag rather than instantiating a second key. Behaviour is verified correctly; naming is misleading. Cosmetic.
+4. **Manual founder smoke test** still pending (real Gmail account → full OAuth roundtrip → row visible in connections, encrypted, n8n credential exists). Blocked on founder having Google Cloud Console OAuth credentials provisioned per `docs/01-quickstart.md`.
+
+## Wall-clock
+
+~25 min agent + ~5 min review-agent + ~3 min merge + closure = ~33 min vs 5h estimate. OAuth + crypto code wrote itself with the scaffolded helpers (TASK-006 logger, TASK-008 AI SDK skeleton, TASK-013 n8n client) already in place.

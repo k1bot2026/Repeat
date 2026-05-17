@@ -168,3 +168,17 @@
 - **Auth pages build**: `/inloggen` and `/registreren` render as `○ (Static)` — Suspense boundary correctly satisfies Next.js prerender requirement.
 - **PR**: branch worktree-agent-ab5e7527ce9fc59d1 (HEAD f85c5c5)
 - **Status**: pending founder merge — NON-FF required (main has moved 2 commits past merge-base); delete package-lock.json before merge
+
+### TASK-014 — Gmail OAuth flow with encrypted token storage + n8n credential injection
+- **Verdict**: APPROVE WITH NOTES
+- **Agent**: app-engineer
+- **Reviewed by**: review-agent at 2026-05-17T21:05:00Z
+- **AC met**: 13/14 ✓ (manual E2E test is founder responsibility; all code AC met)
+- **Issues**:
+  1. NON-BLOCKING — `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are `optional()` in `lib/env.ts` (carried over from TASK-012). In `lib/oauth/gmail.ts` they are guarded with `?? ""`, meaning a missing credential silently sends an empty `client_id` to Google and returns a confusing token-exchange error rather than a startup error. These two vars should be made required now that TASK-014 has landed. Low-risk at PoC but worth tightening before any real user sees the flow.
+  2. NON-BLOCKING — "Wrong key throws" test (line 86–95) does not actually decrypt with a different key; it proxies the test by corrupting the authTag. This is documented in the test comment and is technically sound (GCM auth failure = same throw path), but the test name overpromises. AC says "wrong key throws" — the behaviour is verified, the test method is indirect. Acceptable for PoC.
+  3. NON-BLOCKING — Minor comment/code mismatch in callback route (line 202): comment says "Non-fatal for the user experience" but the code immediately does `return NextResponse.redirect(errorUrl(...))` on n8n failure, which IS treated as fatal. The worker's own judgment call notes say "fatal redirect" — so the behaviour matches the intent; the inline comment is misleading. No functional issue.
+- **Security**: clean — no plaintext tokens in DB (all through AES-256-GCM blobs), no logged tokens, CSRF gate validates signed cookie BEFORE accepting code, no `INTERNAL_API_TOKEN` introduced, all env vars read via `lib/env.ts`
+- **Checks**: typecheck exit 0 / lint exit 0 / test 153/153 pass (11 new in crypto/) / build exit 0
+- **PR**: branch worktree-agent-aac2eb0628d7d97b5 (HEAD aa91fb6)
+- **Status**: merged at `cdd9021` (non-FF) — post-merge CI green on main (typecheck 0 / lint 0 / 153 tests / build 0). Worktree + branch cleaned up. 3 non-blocking follow-ups logged in task closure.

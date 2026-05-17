@@ -44,6 +44,7 @@ Thumbs.db
 .claude/sessions/
 .claude/cache/
 .claude/worktrees/
+.clone/
 
 # Worktrees (created at runtime, not committed)
 repeat-worktrees/
