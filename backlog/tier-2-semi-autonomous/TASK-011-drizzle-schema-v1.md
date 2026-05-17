@@ -3,7 +3,7 @@ id: TASK-011
 title: Set up Drizzle ORM and initial database schema v1
 tier: 2
 agent: app-engineer
-status: in-progress
+status: review
 estimated_hours: 3
 created: 2026-05-17
 dependencies: [TASK-010]
