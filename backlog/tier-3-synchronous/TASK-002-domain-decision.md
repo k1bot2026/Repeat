@@ -3,10 +3,11 @@ id: TASK-002
 title: Decide on and register domain
 tier: 3
 agent: founder
-status: ready
+status: partial
 estimated_hours: 2
 created: 2026-05-17
 deferred_on: 2026-05-17
+partial_resolution: 2026-05-18  # PoC subdomain workaround; full naming decision still deferred to week 10
 dependencies: []
 files: []
 roadmap_week: 10
@@ -51,3 +52,17 @@ Check availability and decide between:
 - [ ] Domain registered
 - [ ] DNS configured (at least placeholder)
 - [ ] Documented choice in `docs/02-architecture.md` decision log
+
+## Partial resolution — 2026-05-18
+
+For the PoC demo, founder will use **a subdomain on an existing personal/business domain** (specific subdomain TBD at deploy time — passed as env variable to TASK-028's Caddy config). No new registration needed for PoC.
+
+The full naming-strategy decision (aftermarket purchase vs. two-word variant vs. rename) remains parked until week 10 polish pass. By then we have:
+- Real user feedback from PoC demos that informs naming
+- Concrete pricing of available aftermarket `repeat.*` domains
+- Trademark check completed
+
+### What this means for TASK-028 (deployment)
+- Caddy config takes domain as variable: `DOMAIN=repeat.<founder-domain>.tld`
+- DNS A-record setup is a founder action at deploy time (TASK-029 step)
+- HTTPS via Let's Encrypt; subdomain works the same as apex

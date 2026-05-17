@@ -3,9 +3,11 @@ id: TASK-003
 title: Reconcile self-host hosting model with ICP and PoC demo strategy
 tier: 3
 agent: founder
-status: ready
+status: done
 estimated_hours: 2
+actual_hours: 0.1  # ~5 min decision
 created: 2026-05-17
+resolved: 2026-05-18
 dependencies: []
 files: []
 roadmap_week: 3
@@ -72,3 +74,24 @@ By **end of week 3** at the latest. Earlier is better — if ICP shifts, that de
 - Building UX optimized for one ICP, discovering at demo time it doesn't match — throwaway work.
 - Demo day with friendlies who can't actually run the product because they have no n8n.
 - Mixed messaging in landing page / pitch deck for weeks 11–12.
+
+## Resolution — 2026-05-18
+
+**Decision: option (c) Hybrid.**
+
+PoC architecture: **single VPS hosting everything** — Next.js app + Postgres + Redis + n8n + Caddy. Friendlies in month-3 demo share this n8n instance. Document self-host as the post-PoC commercial pitch.
+
+### What this means for PoC architecture
+- 1 Hetzner CX32 (or larger if benchmarks demand it) running Docker Compose with all 5 services
+- Caddy as reverse proxy: web (Next.js) on `/`, n8n locked down (no public n8n UI exposed to users — internal only)
+- Single Postgres DB shared between app + Better Auth + n8n (separate databases inside the same instance)
+- Single Redis shared between app jobs + n8n's own queue if it uses one
+- Encryption keys, OAuth credentials, AWS keys all in `.env.production` on the VPS (no secret manager for PoC)
+
+### What this means post-PoC
+- Self-host installer: probably a `docker compose up` recipe + a one-time configuration script
+- ICP refinement: deferred to post-PoC. PoC validates the hosted experience; commercial pitch can layer "or self-host" as a tier later.
+- Docs update needed: `docs/02-architecture.md` should mark the single-VPS pattern as PoC architecture, with a roadmap note that self-host is the long-term direction.
+
+### Unblocks
+- TASK-028 (production deployment stack) can now be specced with concrete service list.
