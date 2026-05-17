@@ -131,3 +131,15 @@
   - TS 5.7 patterns: `override readonly cause` + `Object.setPrototypeOf` for cross-module instanceof
 - **Anomaly**: agent committed directly to main (60cc3af) instead of its worktree branch despite `isolation: worktree` dispatch. **Second occurrence** after TASK-006 (which committed only a stray status update). TASK-008 committed the entire feature outside its branch. Patterns hardening queued for `.claude/agents/team-lead.md`.
 - **Merged**: yes (already on main as 60cc3af — retrospective verdict)
+
+### TASK-015 — Template runner abstraction
+- **Verdict**: REQUEST CHANGES
+- **Agent**: automation-engineer
+- **Reviewed by**: review-agent at 2026-05-17T16:20:00Z
+- **AC met**: 7/8 ✓ (see issues)
+- **Issues**:
+  1. TYPECHECK FAILS (blocking): `pnpm typecheck` exits 2 with 2 errors in `apps/web/tests/lib/templates/runner.test.ts` line 173. `mockValues.mock.calls[0]?.[0]` is typed as `undefined` by TS (Vitest's `mock.calls` tuple is inferred as `[]` for the hoisted mock, so index 0 is `never`/`undefined`). The `as Record<string, unknown>` cast on `undefined` does not satisfy TS overlap check. Tests pass at runtime because Vitest bypasses the strict type layer, but CI's `pnpm typecheck` is a required gate that fails. Fix: change the cast to `as unknown as Record<string, unknown>` (two-step cast through `unknown`), or use a type assertion on `mockValues.mock.calls` first.
+  2. `TemplateDefinition<any>` in registry: agent uses `TemplateDefinition<any>` (not `TemplateDefinition<never>`). The comment in the file argues `never` semantics but actually exports `any`. While the runner correctly keeps parsedConfig as `unknown` and does not leak `any` into call sites, the registry type comment is misleading. Non-blocking at PoC but the eslint-disable line is legitimate for the boundary.
+- **Checks**: typecheck EXIT 2 (2 errors) / lint exit 0 / test 103/103 pass / build exit 0
+- **PR**: branch worktree-agent-aeed6ea492e6ffbaf (HEAD d03c827)
+- **Status**: blocked — typecheck must be green before merge (CLAUDE.md: "Every commit must pass CI")
