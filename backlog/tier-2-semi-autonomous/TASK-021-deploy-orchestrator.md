@@ -3,7 +3,7 @@ id: TASK-021
 title: Workflow deploy orchestrator + automation lifecycle (create/activate)
 tier: 2
 agent: app-engineer
-status: ready
+status: review
 estimated_hours: 4
 created: 2026-05-17
 dependencies: [TASK-013, TASK-015, TASK-018, TASK-020]  # n8n client, runner, email-triage generator, injection layer
