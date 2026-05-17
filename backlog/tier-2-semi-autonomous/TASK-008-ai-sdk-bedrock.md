@@ -3,7 +3,7 @@ id: TASK-008
 title: Set up Vercel AI SDK with Bedrock (Claude Sonnet 4.5 + Haiku 4.5)
 tier: 2
 agent: app-engineer
-status: ready
+status: review
 estimated_hours: 2
 created: 2026-05-17
 dependencies: [TASK-010]

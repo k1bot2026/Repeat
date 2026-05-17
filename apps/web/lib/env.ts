@@ -22,6 +22,20 @@ const serverSchema = z.object({
   // For the scaffold/PoC we validate a single global endpoint; per-tenant override comes later.
   N8N_API_URL: z.string().url("N8N_API_URL must be a valid URL"),
   N8N_API_KEY: z.string().min(1, "N8N_API_KEY is required"),
+
+  // Amazon Bedrock — added in TASK-008 (AI SDK setup).
+  // EU residency: eu-central-1 (Frankfurt). Never use us-* for client data.
+  AWS_REGION: z.string().min(1, "AWS_REGION is required (use eu-central-1)"),
+  AWS_ACCESS_KEY_ID: z.string().min(1, "AWS_ACCESS_KEY_ID is required"),
+  AWS_SECRET_ACCESS_KEY: z.string().min(1, "AWS_SECRET_ACCESS_KEY is required"),
+  BEDROCK_MODEL_SONNET: z
+    .string()
+    .min(1, "BEDROCK_MODEL_SONNET is required")
+    .default("anthropic.claude-sonnet-4-5-20251022-v1:0"),
+  BEDROCK_MODEL_HAIKU: z
+    .string()
+    .min(1, "BEDROCK_MODEL_HAIKU is required")
+    .default("anthropic.claude-haiku-4-5-20251001-v1:0"),
 });
 
 /**
@@ -67,6 +81,13 @@ function createEnv() {
       DATABASE_URL: process.env["DATABASE_URL"] ?? "postgresql://localhost:5432/repeat",
       N8N_API_URL: process.env["N8N_API_URL"] ?? "http://localhost:5678/api/v1",
       N8N_API_KEY: process.env["N8N_API_KEY"] ?? "",
+      AWS_REGION: process.env["AWS_REGION"] ?? "eu-central-1",
+      AWS_ACCESS_KEY_ID: process.env["AWS_ACCESS_KEY_ID"] ?? "",
+      AWS_SECRET_ACCESS_KEY: process.env["AWS_SECRET_ACCESS_KEY"] ?? "",
+      BEDROCK_MODEL_SONNET:
+        process.env["BEDROCK_MODEL_SONNET"] ?? "anthropic.claude-sonnet-4-5-20251022-v1:0",
+      BEDROCK_MODEL_HAIKU:
+        process.env["BEDROCK_MODEL_HAIKU"] ?? "anthropic.claude-haiku-4-5-20251001-v1:0",
       // Client vars
       NEXT_PUBLIC_APP_URL: clientResult.success
         ? clientResult.data.NEXT_PUBLIC_APP_URL
@@ -81,6 +102,11 @@ function createEnv() {
     DATABASE_URL: process.env["DATABASE_URL"],
     N8N_API_URL: process.env["N8N_API_URL"],
     N8N_API_KEY: process.env["N8N_API_KEY"],
+    AWS_REGION: process.env["AWS_REGION"],
+    AWS_ACCESS_KEY_ID: process.env["AWS_ACCESS_KEY_ID"],
+    AWS_SECRET_ACCESS_KEY: process.env["AWS_SECRET_ACCESS_KEY"],
+    BEDROCK_MODEL_SONNET: process.env["BEDROCK_MODEL_SONNET"],
+    BEDROCK_MODEL_HAIKU: process.env["BEDROCK_MODEL_HAIKU"],
   });
 
   const clientResult = clientSchema.safeParse({
