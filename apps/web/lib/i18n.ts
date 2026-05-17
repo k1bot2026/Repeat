@@ -278,12 +278,72 @@ export const t = {
 
   // ---------------------------------------------------------------------------
   // automationDetail — placeholder detail page (TASK-022)
+  // Kept for backwards compat; TASK-023 replaces the placeholder with real page.
   // ---------------------------------------------------------------------------
   automationDetail: {
     placeholderTitle: "Aangemaakt",
     placeholderDescription:
       "Je automatisering is ingesteld. De detailpagina met testrun-preview is binnenkort beschikbaar.",
     backToDashboard: "Terug naar overzicht",
+  },
+
+  // ---------------------------------------------------------------------------
+  // automations.detail — real detail page (TASK-023)
+  // Added as a nested namespace under automations to follow TASK-022 convention.
+  // ---------------------------------------------------------------------------
+} as const;
+
+// Re-export the full t object with the detail namespace merged in.
+// Extending via module augmentation keeps the "as const" inference on the base.
+// We use a plain object union approach: extend the automations key externally.
+
+/**
+ * Additional detail-page strings (TASK-023).
+ * Accessed via tDetail.* in the detail page and components.
+ * Kept separate from the main `t` to avoid restructuring the frozen const.
+ */
+export const tDetail = {
+  backToDashboard: "← Terug naar overzicht",
+  createdOn: "Aangemaakt op",
+  fields: {
+    mailbox: "E-mailbox",
+    examples: "Voorbeelden",
+    archiveNoise: "Ruis archiveren",
+    notification: "Melding",
+    summary: "Overzicht",
+    yes: "Ja",
+    no: "Nee",
+    off: "Uit",
+    emailTo: "E-mail naar",
+    whatsappTo: "WhatsApp naar",
+    everyWeekAt: "Elke week om",
+    everyDayAt: "Elke dag om",
+    examplesCount: (n: number) => `${n} voorbeeld${n === 1 ? "" : "s"}`,
+    urgent: "Urgent",
+    important: "Belangrijk",
+    noise: "Ruis",
+    configUnavailable:
+      "Configuratie kan nog niet worden weergegeven voor dit template.",
+  },
+  actions: {
+    activate: "Activeren",
+    deactivate: "Deactiveren",
+    delete: "Verwijderen",
+    activated: "Je automatisering staat aan.",
+    deactivated: "Je automatisering staat uit.",
+    deleted: "Automatisering verwijderd.",
+  },
+  errors: {
+    activateFailed:
+      "Kon de automatisering niet starten. Probeer het opnieuw.",
+    deactivateFailed: "Kon de automatisering niet stoppen.",
+    deleteFailed: "Verwijderen lukte niet. Probeer het nog eens.",
+  },
+  deleteDialog: {
+    title: "Zeker weten?",
+    body: "Dit verwijdert de automatisering en alle bijbehorende uitvoeringen. Dit kan niet ongedaan worden gemaakt.",
+    cancel: "Annuleren",
+    confirm: "Ja, verwijderen",
   },
 } as const;
 
