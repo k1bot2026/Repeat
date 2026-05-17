@@ -3,7 +3,7 @@ id: TASK-017
 title: Email-triage template structure (config-schema, docs, edge cases)
 tier: 1
 agent: automation-engineer
-status: ready
+status: review
 estimated_hours: 1.5
 created: 2026-05-17
 dependencies: [TASK-015]
