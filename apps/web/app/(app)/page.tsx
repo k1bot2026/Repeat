@@ -33,6 +33,13 @@ export default async function DashboardPage() {
 
   const automations = await listAutomationsForUser(session.user.id);
 
+  // First-run: send new users to the AI-powered onboarding flow instead of
+  // an empty dashboard. /welkom handles the reverse redirect (back to here if
+  // automations already exist), so this is safe from redirect loops.
+  if (automations.length === 0) {
+    redirect("/welkom");
+  }
+
   return (
     <div className="space-y-8">
       {/* Page header */}
@@ -45,38 +52,19 @@ export default async function DashboardPage() {
         </Button>
       </div>
 
-      {/* Content */}
-      {automations.length === 0 ? (
-        /* Empty state */
-        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border py-16 text-center">
-          <div className="mb-4 text-4xl" aria-hidden="true">
-            📋
-          </div>
-          <h2 className="text-lg font-semibold">{t.automations.empty.title}</h2>
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            {t.automations.empty.description}
-          </p>
-          <Button asChild className="mt-6">
-            <Link href="/nieuw">{t.automations.empty.cta}</Link>
-          </Button>
-        </div>
-      ) : (
-        /* Automation grid */
-        <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2">
-          {automations.map((automation) => (
-            <AutomationCard key={automation.id} automation={automation} />
-          ))}
-        </div>
-      )}
+      {/* Automation grid */}
+      <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2">
+        {automations.map((automation) => (
+          <AutomationCard key={automation.id} automation={automation} />
+        ))}
+      </div>
 
-      {/* Bottom CTA — shown even when list is non-empty */}
-      {automations.length > 0 && (
-        <div className="pt-2">
-          <Button variant="outline" asChild>
-            <Link href="/nieuw">+ {t.automations.addNew}</Link>
-          </Button>
-        </div>
-      )}
+      {/* Bottom CTA */}
+      <div className="pt-2">
+        <Button variant="outline" asChild>
+          <Link href="/nieuw">+ {t.automations.addNew}</Link>
+        </Button>
+      </div>
     </div>
   );
 }

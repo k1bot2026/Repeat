@@ -241,9 +241,24 @@ function CollapsibleSection({
 type EmailTriageFormProps = {
   /** Active Gmail connection for the user, or null if not yet connected. */
   gmailConnection: Connection | null;
+  /**
+   * Optional partial default values from the AI intent parser prefill.
+   * Only fields present here will be pre-filled; all others use form defaults.
+   * Passed as query param ?prefill=<base64> on /nieuw/email-triage (TASK-026).
+   *
+   * Intentionally typed loosely as a deep partial to accommodate the prefill
+   * schema (which only sets classification_examples sub-fields).
+   */
+  prefillDefaultValues?: {
+    classification_examples?: {
+      urgent?: { value: string }[];
+      important?: { value: string }[];
+      noise?: { value: string }[];
+    };
+  };
 };
 
-export function EmailTriageForm({ gmailConnection }: EmailTriageFormProps) {
+export function EmailTriageForm({ gmailConnection, prefillDefaultValues }: EmailTriageFormProps) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -274,6 +289,8 @@ export function EmailTriageForm({ gmailConnection }: EmailTriageFormProps) {
       summary_frequency: "daily",
       summary_time: "08:00",
       summary_day_of_week: "monday",
+      // Merge in AI-parsed prefill values (only defined fields are overridden)
+      ...prefillDefaultValues,
     },
   });
 

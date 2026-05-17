@@ -60,10 +60,29 @@ export const t = {
     title: "Wat wil je automatiseren?",
     placeholder:
       "Beschrijf in je eigen woorden wat je wilt automatiseren. Bijvoorbeeld: 'Elke maandag een overzicht van nieuwe bestellingen.'",
-    analyzing: "Even kijken wat het beste past...",
+    analyzing: "Een momentje, we kijken wat het beste past...",
     confirmTemplate: "We denken dat dit past: %s. Klopt?",
     configuring: "Bijna klaar! Nog een paar vragen...",
     done: "Klaar! Je automatisering is ingesteld.",
+    // TASK-026 additions — /welkom page + IntentResult component
+    welcomeTitle: "Welkom! Wat wil je automatiseren?",
+    welcomeIntro:
+      "Vertel ons in een paar woorden wat herhalend werk je weg wilt hebben.",
+    exampleCardsTitle: "Voorbeelden:",
+    inputPlaceholder: "Wat wil je laten regelen?",
+    submit: "Verder",
+    weThinkThisFits: "We denken dat dit past:",
+    weThinkUncertain: "We denken:",
+    matchConfident: "We denken dat dit past: %s. Doorgaan?",
+    matchUncertain: "We denken %s, maar weten het niet zeker.",
+    confirmContinue: "Ja, doorgaan →",
+    pickSomethingElse: "Iets anders",
+    noMatch:
+      "We weten niet zeker wat het beste past. Kies zelf uit de lijst.",
+    notYetAvailable: "%s werkt nog niet — we werken eraan.",
+    startOver: "Begin opnieuw",
+    thinkingError:
+      "Even niet gelukt. Probeer het over een paar tellen opnieuw.",
   },
   settings: {
     title: "Instellingen",
