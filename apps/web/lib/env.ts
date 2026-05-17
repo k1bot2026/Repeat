@@ -18,6 +18,15 @@ const serverSchema = z.object({
   // Database — added in TASK-011 (Drizzle ORM setup).
   DATABASE_URL: z.string().url("DATABASE_URL must be a valid URL (e.g. postgresql://...)"),
 
+  // Better Auth — added in TASK-012.
+  // Used as the secret for signing/encrypting sessions. Falls back to SESSION_SECRET if not set.
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters").optional(),
+
+  // Google OAuth — added in TASK-012.
+  // Scopes: openid email profile only (NOT Gmail — that is TASK-014).
+  GOOGLE_CLIENT_ID: z.string().min(1, "GOOGLE_CLIENT_ID is required").optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1, "GOOGLE_CLIENT_SECRET is required").optional(),
+
   // n8n connection — must be configurable per tenant (see docs/02-architecture.md Decision 1).
   // For the scaffold/PoC we validate a single global endpoint; per-tenant override comes later.
   N8N_API_URL: z.string().url("N8N_API_URL must be a valid URL"),
@@ -79,6 +88,9 @@ function createEnv() {
         | "silent",
       SESSION_SECRET: process.env["SESSION_SECRET"] ?? "",
       DATABASE_URL: process.env["DATABASE_URL"] ?? "postgresql://localhost:5432/repeat",
+      BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"],
+      GOOGLE_CLIENT_ID: process.env["GOOGLE_CLIENT_ID"],
+      GOOGLE_CLIENT_SECRET: process.env["GOOGLE_CLIENT_SECRET"],
       N8N_API_URL: process.env["N8N_API_URL"] ?? "http://localhost:5678/api/v1",
       N8N_API_KEY: process.env["N8N_API_KEY"] ?? "",
       AWS_REGION: process.env["AWS_REGION"] ?? "eu-central-1",
@@ -100,6 +112,9 @@ function createEnv() {
     LOG_LEVEL: process.env["LOG_LEVEL"],
     SESSION_SECRET: process.env["SESSION_SECRET"],
     DATABASE_URL: process.env["DATABASE_URL"],
+    BETTER_AUTH_SECRET: process.env["BETTER_AUTH_SECRET"],
+    GOOGLE_CLIENT_ID: process.env["GOOGLE_CLIENT_ID"],
+    GOOGLE_CLIENT_SECRET: process.env["GOOGLE_CLIENT_SECRET"],
     N8N_API_URL: process.env["N8N_API_URL"],
     N8N_API_KEY: process.env["N8N_API_KEY"],
     AWS_REGION: process.env["AWS_REGION"],
