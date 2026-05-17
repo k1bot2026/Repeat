@@ -1,0 +1,22 @@
+# Dependencies
+node_modules
+
+# Next.js build outputs
+.next
+out
+build
+dist
+
+# Lock files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Drizzle migrations (auto-generated SQL)
+apps/web/lib/db/migrations
+
+# Coverage reports
+coverage
+
+# Environment files
+.env*
