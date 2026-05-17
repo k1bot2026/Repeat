@@ -8,8 +8,10 @@
  * All inputs validated with Zod. Errors returned as:
  *   { error: { code: string, message: string, action: {...}|null } }
  *
- * Error handling is centralised via translateError() + respondWithError()
- * (TASK-025).
+ * Error handling (TASK-025):
+ *   - App-layer errors (TEMPLATE_NOT_FOUND, TEMPLATE_CONFIG_INVALID) are
+ *     handled explicitly since they're request-validation errors, not infra.
+ *   - All other errors go through translateError() + respondWithError().
  */
 
 import type { NextRequest } from "next/server";
@@ -19,6 +21,10 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth/server";
 import { deployAutomation } from "@/lib/automations/deploy";
 import { listAutomationsForUser } from "@/lib/automations/lifecycle";
+import {
+  TemplateNotFoundError,
+  TemplateConfigInvalidError,
+} from "@/lib/templates/errors";
 import { translateError } from "@/lib/errors/translate";
 import { respondWithError } from "@/lib/errors/respond";
 
@@ -107,6 +113,39 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const automation = await deployAutomation({ userId, templateSlug, name, config });
     return NextResponse.json({ automation }, { status: 201 });
   } catch (err: unknown) {
+    // App-layer request errors — handled explicitly as they're not infra errors.
+    // These get specific codes + Dutch messages without going through the
+    // error dictionary (they're not n8n / OAuth / connection errors).
+
+    if (err instanceof TemplateNotFoundError) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "TEMPLATE_NOT_FOUND",
+            message: `Sjabloon "${templateSlug}" bestaat niet.`,
+            action: null,
+          },
+        },
+        { status: 400 },
+      );
+    }
+
+    if (err instanceof TemplateConfigInvalidError) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "TEMPLATE_CONFIG_INVALID",
+            message: "De instellingen zijn ongeldig. Controleer je invoer en probeer het opnieuw.",
+            action: null,
+            details: err.zodError.issues,
+          },
+        },
+        { status: 400 },
+      );
+    }
+
+    // All other errors (n8n, OAuth, connection, unknown) go through the
+    // centralised translator.
     const translated = translateError(err);
     return respondWithError(translated, {
       userId,
