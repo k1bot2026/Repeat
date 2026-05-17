@@ -3,7 +3,7 @@ id: TASK-015
 title: Template runner abstraction
 tier: 2
 agent: automation-engineer
-status: ready
+status: review
 estimated_hours: 3
 created: 2026-05-17
 dependencies: [TASK-011, TASK-013]
