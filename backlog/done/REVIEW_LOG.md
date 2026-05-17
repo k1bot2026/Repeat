@@ -57,3 +57,27 @@
   3. Type-aware rules (`no-floating-promises`, `no-misused-promises`, etc.) are disabled — intentionally skipped in PoC per inline comment. Important for async correctness but acceptable deferral at this stage.
 - **PR**: branch worktree-agent-a0841b30eec59261b (HEAD ea99e01)
 - **Status**: pending founder review
+
+### TASK-007 — Enable type-aware ESLint rules
+- **Verdict**: REQUEST CHANGES
+- **Agent**: app-engineer
+- **Reviewed by**: review-agent at 2026-05-17T06:45:00Z
+- **AC met**: 4/5 ✓ (violation test not documented in task file; independently confirmed by reviewer)
+- **Issues**:
+  1. SCOPE CREEP (blocking): Agent modified `backlog/tier-1-autonomous/TASK-006-pino-logger.md`, reverting its `status` from `review` back to `ready`. This was not in scope for TASK-007 and corrupts backlog state — TASK-006 may be re-executed by another agent if not corrected. Must be reverted before merge.
+  2. Spec deviation: task spec explicitly states "Do NOT modify any source files; this task only touches `apps/web/eslint.config.mjs`". Agent modified `apps/web/next.config.ts` to fix a `require-await` violation introduced by enabling the rule. The fix itself is semantically correct and the build passes, but it violates the task's own constraint. Should be noted as a spec deviation.
+  3. Violation test output not pasted into task file (Definition of Done checkbox unchecked). Reviewer independently confirmed the test catches both `no-floating-promises` and `require-await` as expected.
+- **PR**: branch worktree-agent-ab9bc17fcffc72d87 (HEAD 324db84)
+- **Status**: blocked — requires TASK-006 status revert before merge
+
+### TASK-006 — Pino structured logger
+- **Verdict**: APPROVE WITH NOTES
+- **Agent**: app-engineer
+- **Reviewed by**: review-agent at 2026-05-17T05:35:00Z
+- **AC met**: 8/8 ✓
+- **Issues**:
+  1. WORKFLOW ANOMALY (non-blocking): Agent committed 535774b ("mark TASK-006 as review") directly to main instead of on the worktree branch. The commit touches only backlog/tier-1-autonomous/TASK-006-pino-logger.md. No code conflict with e1d1e91. A --no-ff merge from the worktree branch will produce a clean history. FF is not possible since main has moved beyond the merge-base (93e9c7d). No data loss risk.
+  2. NOTE: `@types/pino@7.0.5` appears as a transitive dependency in the pnpm store but is a stub package (description: "Stub TypeScript definitions entry for pino, which provides its own types definitions"). Pino v10 ships pino.d.ts directly in its package. No action needed.
+  3. `pnpm build` emits a pre-existing Next.js ESLint plugin warning (same as TASK-005/TASK-010 reviews). Not introduced by this task.
+- **PR**: branch worktree-agent-a082b0e00ac122987 (HEAD e1d1e91)
+- **Status**: pending founder merge — use --no-ff (main has moved past merge-base)
