@@ -3,13 +3,16 @@ id: TASK-020
 title: Credential + label injection layer (second-pass placeholder substitution)
 tier: 2
 agent: automation-engineer
-status: review
+status: done
 estimated_hours: 3
+actual_hours: 0.4  # ~5 min agent + ~2 min review + merge + closure
 created: 2026-05-17
+completed: 2026-05-17
 dependencies: [TASK-013, TASK-014, TASK-018]
 files:
   - apps/web/lib/templates/credential-injection.ts
   - apps/web/lib/integrations/gmail/labels.ts
+  - apps/web/lib/templates/errors.ts  # extended with 3 new error classes
   - apps/web/tests/lib/templates/credential-injection.test.ts
   - apps/web/tests/lib/integrations/gmail/labels.test.ts
 roadmap_week: 3
@@ -130,3 +133,32 @@ async function deployEmailTriage(userId: string, config: EmailTriageConfig) {
 ```
 
 The deploy orchestrator is a separate Tier 2 task (TBD); this task only delivers the injection layer + label helper.
+
+## Completion notes — 2026-05-17
+
+- **Isolation check WORKED**: agent on `worktree-agent-a611502e7fe230b30`. Sixth successful confirmation since the mitigation was added.
+- Merged as **non-FF** (`031e90d`) since main had advanced through TASK-021 spec commit + the worker's own "mark status: review" commit on main.
+- Review verdict: **APPROVE** (`REVIEW_LOG.md`) — full APPROVE, no notes, no required actions.
+- Post-merge CI green on `main`: typecheck 0 / lint 0 / 189 tests / build 0 (21 new: 11 labels + 10 injection).
+
+### 3 worker judgment calls (all SOUND per review-agent)
+
+1. **Twilio context mismatch → throw `MissingConnectionError(userId, "twilio")`**. Rationale: a broken n8n workflow (silent placeholder leak) is a worse failure mode than an early loud error at deploy time. Documented in source and test comments. Sound.
+2. **`listLabels` called once upfront** to build `Set<string>` of existing names → `labelsCreated` metric computed cheaply. 2 list calls on first deploy, 1 on subsequent. PoC-acceptable. Sound.
+3. **`GmailLabelError` co-located in `labels.ts`** rather than separate `apps/web/lib/errors/` directory. Reason: that directory doesn't exist; the project's existing pattern is co-located error files (`apps/web/lib/n8n/errors.ts`, `apps/web/lib/templates/errors.ts`). Followed convention. Sound.
+
+## Open follow-ups (non-blocking)
+
+1. **Manual founder smoke test** still pending: deploy a real workflow → verify in n8n UI that credential is set + label IDs are real Gmail label IDs. Blocked on:
+   - Real Gmail connection in `connections` table (TASK-014 founder smoke test must pass first)
+   - n8n instance running locally or on Hetzner
+2. **No DB-level caching of label IDs**: spec was explicit — re-fetch per deploy. PoC scale (hundreds of users, ~20 labels per user) makes this acceptable. Post-PoC optimisation candidate.
+3. **Outlook folder injection deferred**: `mailbox: "outlook"` throws `NotImplementedError`. Separate task when Outlook OAuth lands (post-PoC per current roadmap).
+
+## Wall-clock
+
+~5 min agent + ~2 min review-agent + ~3 min merge + closure = ~10 min vs 3h estimate.
+
+## Unblocks
+
+- **TASK-021** (deploy orchestrator) can now dispatch — `injectCredentialsAndLabels()` is the final missing piece in the deploy pipeline.

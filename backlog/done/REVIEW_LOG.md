@@ -204,3 +204,25 @@
   - 5 test cases in prompt file: confirmed (Test 1 urgent customer query, Test 2 marketing newsletter, Test 3 internal CC, Test 4 support FAQ, Test 5 phishing)
 - **PR**: branch worktree-agent-a826074f05816ae16 (HEAD 4d46c40)
 - **Status**: merged at `ca908ec` (non-FF — main had advanced through TASK-014 closure; env.ts auto-merged cleanly). Post-merge CI green: typecheck 0 / lint 0 / 168 tests / build 0. Worktree + branch cleaned up.
+
+### TASK-020 — Credential + label injection layer (second-pass placeholder substitution)
+- **Verdict**: APPROVE
+- **Agent**: automation-engineer
+- **Reviewed by**: review-agent at 2026-05-17T21:30:00Z
+- **AC met**: 14/14 ✓
+- **Issues**: none blocking
+- **Checks**: typecheck exit 0 / lint exit 0 / test 189/189 pass (21 new: 11 labels + 10 injection) / build exit 0
+- **Hard-checks**:
+  - No Promise.all in label loop: confirmed (for...of + await, line 180 credential-injection.ts)
+  - ensureLabel 409 conflict recovery (re-list): confirmed (labels.ts lines 232-249; test case 9 in labels.test.ts)
+  - N8nWorkflowSchema.parse re-validation: confirmed (credential-injection.ts line 208)
+  - UnresolvedPlaceholderError regex /{{[A-Z_]+}}/g catches all tokens: confirmed (line 77)
+  - Label names match spec exactly (Repeat/Urgent, Repeat/Belangrijk, Repeat/Routine, Repeat/Ruis, Repeat/Spam): confirmed
+  - Logger fields {userId, mailbox, labelsCreated, durationMs}: confirmed (lines 214-222); no token or credential in logger
+  - No new npm dependencies: confirmed (package.json unchanged)
+  - Outlook throws NotImplementedError: confirmed (lines 117-121)
+  - Twilio mismatch throws MissingConnectionError: confirmed (lines 146-147)
+  - GmailLabelError co-located in labels.ts per existing project pattern: correct deviation from proposed spec path (apps/web/lib/errors/ does not exist)
+- **Scope**: stayed in scope; TASK-021 file absent from branch (was added to main after branch cut at e76a321 — not an agent deletion)
+- **PR**: branch worktree-agent-a611502e7fe230b30 (HEAD adf71c1)
+- **Status**: merged at `031e90d` (non-FF — main had advanced through TASK-021 spec + the worker's `status: review` flip on main; auto-merge resolved cleanly, no conflicts). Post-merge CI green on main: typecheck 0 / lint 0 / 189 tests / build 0. Worktree + branch cleaned up.
