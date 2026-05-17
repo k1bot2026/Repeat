@@ -115,6 +115,16 @@ export const t = {
     statusCancelled: "Gestopt",
     duration: "Duur",
     itemsProcessed: "Verwerkt",
+    // TASK-024 additions
+    updatedAt: "Bijgewerkt om",
+    refresh: "Ververs",
+    refreshFailed: "Kon de geschiedenis niet ophalen.",
+    itemsProcessedSingular: "%s e-mail verwerkt",
+    itemsProcessedPlural: "%s e-mails verwerkt",
+    emptyActive:
+      "Deze automatisering heeft nog niet gedraaid. We laten het zien zodra dat gebeurt.",
+    emptyInactive: "Activeer de automatisering om hem te laten draaien.",
+    failedFallback: "Mislukt — bekijk de details",
   },
   auth: {
     signIn: "Inloggen",

@@ -17,9 +17,12 @@ import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth/server";
 import { getAutomation } from "@/lib/automations/lifecycle";
+import { syncRunsForAutomation } from "@/lib/automations/runs-sync";
+import { listRunsByAutomation } from "@/lib/db/queries/runs";
 import { t, tDetail } from "@/lib/i18n";
 import { StatusBadge } from "@/components/automations/status-badge";
 import { ConfigSummary } from "@/components/automations/config-summary";
+import { RunList } from "@/components/automations/run-list";
 import { AutomationActions } from "./automation-actions";
 import type { AutomationStatus } from "@/components/automations/status-badge";
 
@@ -56,6 +59,11 @@ export default async function AutomationDetailPage({
   if (!automation) {
     notFound();
   }
+
+  // Sync + load run history. syncRunsForAutomation is best-effort (never throws).
+  await syncRunsForAutomation(automation);
+  const initialRuns = await listRunsByAutomation(automation.id, 20);
+  const initialSyncedAt = new Date().toISOString();
 
   // Resolve a human-readable template name from i18n.
   // template_id in DB uses underscore (email_triage) but i18n key uses underscore too.
@@ -107,6 +115,14 @@ export default async function AutomationDetailPage({
         <h2 className="text-base font-semibold">{tDetail.configSection}</h2>
         <ConfigSummary templateSlug={templateSlug} config={automation.config} />
       </section>
+
+      {/* Run history */}
+      <RunList
+        automationId={id}
+        automationStatus={automation.status}
+        initialRuns={initialRuns}
+        initialSyncedAt={initialSyncedAt}
+      />
 
       {/* Lifecycle action buttons */}
       <AutomationActions automationId={id} status={status} />
