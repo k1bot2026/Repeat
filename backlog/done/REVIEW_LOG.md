@@ -81,3 +81,16 @@
   3. `pnpm build` emits a pre-existing Next.js ESLint plugin warning (same as TASK-005/TASK-010 reviews). Not introduced by this task.
 - **PR**: branch worktree-agent-a082b0e00ac122987 (HEAD e1d1e91)
 - **Status**: pending founder merge — use --no-ff (main has moved past merge-base)
+
+### TASK-011 (finisher) — Drizzle schema v1: query helper + unit tests
+- **Verdict**: APPROVE WITH NOTES
+- **Agent**: app-engineer
+- **Reviewed by**: review-agent at 2026-05-17T15:30:00Z
+- **AC met**: 8/9 ✓ (Docker smoke test not run — environmental, not code; noted below)
+- **Issues**:
+  1. Docker smoke test (AC: `docker compose up -d postgres && pnpm db:migrate` → tables exist) could not be verified. Docker Desktop was not running on the agent's machine. The migration SQL and schema code are unchanged from the partial merge (`c93cdcf`). Non-blocking for code merge; founder must verify manually once Docker is running.
+  2. `DrizzleDb` structural type in `apps/web/lib/db/queries/automations.ts` (lines 14–20) is minimal by design to avoid pulling `lib/env.ts` at test import time. Type is adequate but narrow — the `where` return type is `unknown`, which means callers get `unknown` back instead of a typed result set. This is acceptable for a query stub but should be tightened when the function is used in production feature code.
+  3. `pnpm build` emits pre-existing Next.js ESLint plugin warning (not introduced by this task).
+- **Checks**: typecheck exit 0 / lint exit 0 / test 36/36 pass / build exit 0
+- **PR**: branch worktree-agent-aa6da82b259efc291 (HEAD 3ff5c6f)
+- **Status**: pending founder merge — FF-merge feasible (branch is 2 commits ahead of c93cdcf on main)
