@@ -15,6 +15,9 @@ const serverSchema = z.object({
     .default("info"),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
 
+  // Database — added in TASK-011 (Drizzle ORM setup).
+  DATABASE_URL: z.string().url("DATABASE_URL must be a valid URL (e.g. postgresql://...)"),
+
   // n8n connection — must be configurable per tenant (see docs/02-architecture.md Decision 1).
   // For the scaffold/PoC we validate a single global endpoint; per-tenant override comes later.
   N8N_API_URL: z.string().url("N8N_API_URL must be a valid URL"),
@@ -61,6 +64,7 @@ function createEnv() {
         | "trace"
         | "silent",
       SESSION_SECRET: process.env["SESSION_SECRET"] ?? "",
+      DATABASE_URL: process.env["DATABASE_URL"] ?? "postgresql://localhost:5432/repeat",
       N8N_API_URL: process.env["N8N_API_URL"] ?? "http://localhost:5678/api/v1",
       N8N_API_KEY: process.env["N8N_API_KEY"] ?? "",
       // Client vars
@@ -74,6 +78,7 @@ function createEnv() {
     NODE_ENV: process.env["NODE_ENV"],
     LOG_LEVEL: process.env["LOG_LEVEL"],
     SESSION_SECRET: process.env["SESSION_SECRET"],
+    DATABASE_URL: process.env["DATABASE_URL"],
     N8N_API_URL: process.env["N8N_API_URL"],
     N8N_API_KEY: process.env["N8N_API_KEY"],
   });
