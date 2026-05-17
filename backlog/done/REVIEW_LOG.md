@@ -153,3 +153,18 @@
 - **config-schema.ts review**: strict mode confirmed, `.nullable()` correctly used for notification/summary (not `.optional()`), `.min(1).max(3)` on classification_examples sub-arrays, z.enum for all union strings, HH:MM regex validator on summary.time, day_of_week `.optional()` inside summary (matches spec)
 - **Note (non-blocking)**: templates/email-triage/config-schema.ts lives outside apps/web/ so it's NOT covered by web app's typecheck/lint. TASK-018 will import it and surface any issues then.
 - **Merged**: FF
+
+### TASK-012 — Better Auth — email/password + Google OAuth
+- **Verdict**: APPROVE WITH NOTES
+- **Agent**: app-engineer
+- **Reviewed by**: review-agent at 2026-05-17T17:10:00Z
+- **AC met**: 14/15 ✓ (see notes — one AC partially met, non-blocking)
+- **Issues**:
+  1. CONVENTION DEVIATION (non-blocking): `apps/web/lib/auth/server.ts` reads `BETTER_AUTH_SECRET`, `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `NEXT_PUBLIC_APP_URL` directly via `process.env` instead of `lib/env.ts`. Agent comment explains this is intentional to avoid circular import issues at test/early-load time. The values are still validated by `lib/env.ts` at runtime startup. Acceptable for PoC; recommend resolving the circular import properly post-PoC.
+  2. STRAY FILE (non-blocking): `apps/web/package-lock.json` (11,008 lines) committed to the repo. This is an npm lockfile that should not exist in a pnpm monorepo. It is not gitignored. Must be deleted before merge — it will cause confusion for contributors and may conflict with pnpm's resolution.
+  3. MERGE CONFLICT RISK: branch was cut from `f300967` (pre-TASK-017). Main has moved to include TASK-017 (2 commits ahead). The `git diff main..HEAD` shows `templates/email-triage/` files and `backlog/done/REVIEW_LOG.md` as diverged. A non-FF merge is required; the founder should resolve conflicts on those 2 files manually (templates content should be kept from main; REVIEW_LOG should concatenate).
+  4. DOWNSTREAM getSession NOT YET IMPLEMENTED: no `app/(app)/layout.tsx` or protected server components exist yet (out of scope for TASK-012). The comment in middleware.ts correctly documents that `auth.api.getSession()` is the real authorization gate, but no call site exists yet. This is acceptable — protected routes come in a later task — but means the session gate is incomplete until then.
+- **Checks**: typecheck exit 0 / lint exit 0 / test 111/111 pass (8 new) / build exit 0
+- **Auth pages build**: `/inloggen` and `/registreren` render as `○ (Static)` — Suspense boundary correctly satisfies Next.js prerender requirement.
+- **PR**: branch worktree-agent-ab5e7527ce9fc59d1 (HEAD f85c5c5)
+- **Status**: pending founder merge — NON-FF required (main has moved 2 commits past merge-base); delete package-lock.json before merge

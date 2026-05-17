@@ -59,3 +59,4 @@ n8n-data/
 .turbo
 .next
 *.tsbuildinfo
+apps/web/package-lock.json  # never use npm in this pnpm monorepo
