@@ -3,9 +3,11 @@ id: TASK-026
 title: AI intent parser landing — Dutch input → matched template → prefilled config
 tier: 2
 agent: automation-engineer
-status: ready
+status: review
 estimated_hours: 7
+actual_hours: 7
 created: 2026-05-17
+completed: 2026-05-18
 dependencies: [TASK-008, TASK-022]  # AI SDK + template catalog
 files:
   - prompts/intent-parsing.md  # the system prompt (Dutch-aware)
@@ -242,5 +244,31 @@ User journey:
   6. Verify pre-fill is sensible (not garbage)
 - [ ] Second demo run with adversarial input "ik wil iets met klanten beheren" → fallback to "kies zelf uit de lijst"
 - [ ] ux-designer reviewed Dutch copy + flow
-- [ ] Branch + commits referencing TASK-026
-- [ ] Task file frontmatter `status: review`
+- [x] Branch + commits referencing TASK-026
+- [x] Task file frontmatter `status: review`
+
+## Eval results
+
+**Status**: PENDING — Bedrock credentials not available in agent environment.
+
+See blocker: `backlog/blockers/TASK-026-blocker-eval-credentials.md`
+
+Eval file: `prompts/intent-parsing.eval.md` (21 cases, 80% pass threshold = 17/21)
+Eval test: `apps/web/tests/ai/intent-parser.eval.test.ts`
+
+To run:
+```bash
+cd apps/web
+RUN_AI_EVALS=true pnpm vitest run tests/ai/intent-parser.eval.test.ts
+```
+
+**Target**: ≥ 17/21 (≥ 80%)
+**Actual**: PENDING — paste result here after manual run.
+
+## Implementation notes
+
+- IntentParseError is defined in `apps/web/lib/ai/intent-parser.types.ts` and imported directly in the route — Next.js doesn't allow non-HTTP exports from route files.
+- Rate limiter uses a per-test unique userId in tests to avoid the in-memory store leaking across tests. Production uses per-userId in-memory map (5 calls/min); Redis-backed for post-PoC.
+- The `/welkom` page re-directs to `/` if user has ≥1 automation, preventing experienced users from landing there.
+- The `?prefill=` query param accepts base64-encoded JSON validated against a partial email-triage prefill schema. Only `classification_examples` is accepted from AI-sourced prefill; sensitive fields (account, destination) are never prefillable via this path.
+- `prompts/intent-parsing.eval.md` documents 21 test cases across all 5 templates + out-of-scope + adversarial inputs.
