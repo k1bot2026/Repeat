@@ -1,0 +1,119 @@
+version: '3.8'
+
+# Dev / PoC Docker Compose stack
+# For production, see infrastructure/hetzner/ for VPS-specific config
+
+services:
+  app:
+    build:
+      context: ../../apps/web
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://repeat:${DB_PASSWORD:-repeat_dev_password}@postgres:5432/repeat
+      REDIS_URL: redis://redis:6379
+      N8N_API_URL: http://n8n:5678/api/v1
+      N8N_API_KEY: ${N8N_API_KEY}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      AWS_REGION: ${AWS_REGION:-eu-central-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      POSTMARK_API_TOKEN: ${POSTMARK_API_TOKEN}
+      NODE_ENV: ${NODE_ENV:-production}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      n8n:
+        condition: service_started
+    restart: unless-stopped
+    labels:
+      caddy: ${DOMAIN:-localhost}
+      caddy.reverse_proxy: "{{upstreams 3000}}"
+
+  n8n:
+    # ⚠️ PIN VERSION — do not use 'latest' in production
+    image: n8nio/n8n:1.79.3
+    environment:
+      N8N_HOST: ${N8N_HOST:-n8n.internal}
+      N8N_PROTOCOL: http
+      N8N_PORT: 5678
+      WEBHOOK_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}/api/webhooks/n8n
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: repeat
+      DB_POSTGRESDB_PASSWORD: ${DB_PASSWORD:-repeat_dev_password}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      # n8n UI is NOT exposed publicly — basic auth + internal network only
+      N8N_BASIC_AUTH_ACTIVE: 'true'
+      N8N_BASIC_AUTH_USER: ${N8N_BASIC_AUTH_USER:-admin}
+      N8N_BASIC_AUTH_PASSWORD: ${N8N_BASIC_AUTH_PASSWORD}
+      EXECUTIONS_MODE: regular
+      EXECUTIONS_DATA_PRUNE: 'true'
+      EXECUTIONS_DATA_MAX_AGE: 720 # 30 days in hours
+      GENERIC_TIMEZONE: Europe/Amsterdam
+    volumes:
+      - n8n-data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    # Note: NO public port mapping — only accessible via Docker network
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: repeat
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-repeat_dev_password}
+      POSTGRES_MULTIPLE_DATABASES: repeat,n8n
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U repeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    # In dev: optional port mapping for direct access. Comment out in prod.
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    volumes:
+      - uptime-kuma-data:/app/data
+    ports:
+      - "3001:3001"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  n8n-data:
+  redis-data:
+  caddy-data:
+  caddy-config:
+  uptime-kuma-data:

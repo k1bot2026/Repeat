@@ -1,0 +1,44 @@
+# Caddyfile for Repeat
+# Caddy auto-provisions Let's Encrypt certificates.
+
+{
+    email admin@repeat.app
+    # Enable in production:
+    # auto_https on
+}
+
+# Production domain
+repeat.app {
+    reverse_proxy app:3000
+
+    encode gzip zstd
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "geolocation=(), microphone=(), camera=()"
+        -Server
+    }
+
+    # Rate limiting on auth endpoints
+    @auth path /api/auth/*
+    rate_limit @auth {
+        zone auth
+        rate 10r/m
+    }
+
+    log {
+        output file /var/log/caddy/repeat.app.log
+        format json
+    }
+}
+
+# Localhost / dev
+localhost {
+    reverse_proxy app:3000
+}
+
+# n8n is intentionally NOT exposed via Caddy.
+# For admin access: use SSH tunnel or Tailscale.

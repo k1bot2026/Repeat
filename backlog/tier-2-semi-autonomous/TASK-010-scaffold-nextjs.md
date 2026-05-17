@@ -1,0 +1,66 @@
+---
+id: TASK-010
+title: Scaffold Next.js 15 app with TypeScript, Tailwind, shadcn/ui
+tier: 2
+agent: app-engineer
+status: ready
+estimated_hours: 4
+created: 2026-05-17
+dependencies: []
+files:
+  - apps/web/package.json
+  - apps/web/tsconfig.json
+  - apps/web/next.config.ts
+  - apps/web/tailwind.config.ts
+  - apps/web/app/layout.tsx
+  - apps/web/app/page.tsx
+  - apps/web/components/ui/  # shadcn primitives
+  - apps/web/lib/utils.ts
+  - apps/web/lib/i18n.ts
+  - apps/web/lib/env.ts
+roadmap_week: 1
+---
+
+# Task: Scaffold Next.js 15 app
+
+## Goal
+
+Create a working Next.js 15 (App Router) application with our standard tech stack ready to build features.
+
+## Acceptance criteria
+
+- [ ] `apps/web/package.json` with correct dependencies (Next 15, React 19, TypeScript 5.7+)
+- [ ] `tsconfig.json` with strict mode + `noUncheckedIndexedAccess`
+- [ ] `next.config.ts` with sensible defaults
+- [ ] Tailwind CSS 4 configured
+- [ ] shadcn/ui initialized, Button + Input components added
+- [ ] `lib/utils.ts` with `cn()` helper
+- [ ] `lib/i18n.ts` with Dutch UI strings structure (per `docs/03-tech-stack.md`)
+- [ ] `lib/env.ts` with Zod validation of env vars (read `.env.example` for fields)
+- [ ] Root layout in Dutch (`<html lang="nl">`)
+- [ ] Placeholder homepage at `app/page.tsx` showing "Repeat" with tagline
+- [ ] `npm run dev` works and shows page on localhost:3000
+- [ ] `npm run typecheck`, `npm run lint`, `npm run build` all pass
+
+## Implementation notes
+
+- Use `pnpm` as package manager (workspaces ready for monorepo growth)
+- Follow conventions in `.claude/agents/app-engineer.md`
+- Inter font via `next/font/google`
+- Initialize shadcn/ui with neutral base color (accent color decision is separate Tier 3 task)
+- Do NOT add: auth (separate task), database (separate task), AI SDK (separate task) — keep this scaffold minimal
+
+## Out of scope
+
+- Authentication (TASK-011)
+- Database setup (TASK-012)
+- AI SDK setup (TASK-013)
+- Real homepage content (TASK-020, after ux-designer copy)
+
+## Definition of done
+
+- [ ] All AC met
+- [ ] Branch `feat/TASK-010-nextjs-scaffold`
+- [ ] PR opened
+- [ ] CI green
+- [ ] review-agent approval

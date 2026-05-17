@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Production builds
+.next/
+out/
+dist/
+build/
+
+# Testing
+coverage/
+*.lcov
+
+# Environment files (NEVER commit)
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Docker
+docker-volumes/
+
+# OS
+Thumbs.db
+
+# Claude Code work
+.claude/sessions/
+.claude/cache/
+
+# Worktrees (created at runtime, not committed)
+repeat-worktrees/
+
+# Database
+*.sqlite
+*.db
+postgres-data/
+redis-data/
+n8n-data/
+
+# Misc
+.turbo
+.next
+*.tsbuildinfo
