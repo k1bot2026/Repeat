@@ -1,0 +1,85 @@
+name: Deploy to production
+
+# Manual trigger only — no auto-deploy on push for PoC safety.
+# The founder reviews each deploy and clicks "Run workflow".
+#
+# Required repository secrets:
+#   DEPLOY_SSH_KEY  — contents of the deploy-specific SSH private key
+#   DEPLOY_HOST     — VPS IP or hostname (e.g. 65.21.200.100)
+#
+# Required repository variables (Settings → Variables → Actions):
+#   DEPLOY_SSH_USER — SSH user on VPS (default: root)
+#
+# The VPS must already be provisioned (TASK-029).
+# .env.production must already exist on the VPS (/opt/repeat/.env.production).
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to deploy"
+        required: true
+        default: "main"
+      run_migrations:
+        description: "Run DB migrations after deploy?"
+        required: true
+        type: boolean
+        default: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+
+    # Optional: add environment protection rule in GitHub for manual approval
+    # environment: production
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch }}
+          fetch-depth: 0
+
+      - name: Set up SSH deploy key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Get git SHA
+        id: git
+        run: echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and transfer Docker image
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER || 'root' }}
+          DEPLOY_SSH_KEY: ~/.ssh/deploy_key
+          GIT_SHA: ${{ steps.git.outputs.sha }}
+        run: |
+          chmod +x scripts/deploy.sh
+          ./scripts/deploy.sh "$DEPLOY_HOST" "$GIT_SHA"
+
+      - name: Run database migrations
+        if: ${{ github.event.inputs.run_migrations == 'true' }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER || 'root' }}
+          DEPLOY_SSH_KEY: ~/.ssh/deploy_key
+        run: |
+          chmod +x scripts/db-migrate-prod.sh
+          ./scripts/db-migrate-prod.sh "$DEPLOY_HOST"
+
+      - name: Summary
+        if: success()
+        run: |
+          echo "### Deploy complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Key | Value |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|-----|-------|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Branch | ${{ github.event.inputs.branch }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Commit | ${{ steps.git.outputs.sha }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Host | ${{ secrets.DEPLOY_HOST }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Migrations | ${{ github.event.inputs.run_migrations }} |" >> "$GITHUB_STEP_SUMMARY"
