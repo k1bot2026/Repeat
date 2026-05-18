@@ -1,0 +1,61 @@
+# Repeat — production Caddyfile
+#
+# Domain is injected via the DOMAIN env var (set in .env.production).
+# Caddy's {$DOMAIN} substitution reads it at startup.
+#
+# ACME email is injected via ACME_EMAIL env var.
+#
+# Caddy automatically handles:
+#   - Let's Encrypt TLS cert provisioning + renewal
+#   - HTTP → HTTPS redirect (308)
+#   - HTTPS on port 443
+#
+# n8n's UI is intentionally NOT routed here.
+# Access n8n admin via SSH tunnel: ssh -L 5678:n8n:5678 <vps-ip>
+
+{
+    # ACME email for Let's Encrypt registration
+    email {$ACME_EMAIL}
+
+    # Set to true to use Let's Encrypt staging (for testing cert issuance).
+    # staging_acme prevents hitting Let's Encrypt rate limits during setup.
+    # Set CADDY_ACME_STAGING=true in .env.production to enable.
+    # Remove or set to false for real production certs.
+}
+
+# ─── Main app ──────────────────────────────────────────────────────────────
+{$DOMAIN} {
+    # Proxy all traffic to the Next.js app
+    reverse_proxy web:3000 {
+        # Pass real client IP through
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    # Compression
+    encode zstd gzip
+
+    # Security headers
+    header {
+        # HSTS: 1 year, include subdomains
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        # Prevent MIME sniffing
+        X-Content-Type-Options "nosniff"
+        # Prevent clickjacking
+        X-Frame-Options "DENY"
+        # Referrer policy
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # Permissions policy
+        Permissions-Policy "geolocation=(), microphone=(), camera=()"
+        # Remove Caddy's Server header
+        -Server
+    }
+
+    # Structured access logs to stdout (Docker captures these)
+    log {
+        output stdout
+        format json
+        level INFO
+    }
+}
