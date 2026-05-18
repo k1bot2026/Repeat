@@ -1,0 +1,228 @@
+# Repeat — production Docker Compose stack
+#
+# Deploy target: single Hetzner CX32 VPS (4 vCPU, 16 GB RAM, Falkenstein DE)
+# All services share the internal Docker network `repeat-net`.
+# Only ports 80 and 443 are exposed to the host (via Caddy).
+#
+# Usage:
+#   cd /opt/repeat
+#   docker compose -f docker-compose.production.yml --env-file .env.production pull
+#   docker compose -f docker-compose.production.yml --env-file .env.production up -d
+#
+# See infrastructure/provisioning/README.md for the full deploy runbook.
+
+services:
+
+  # ─── Reverse proxy ──────────────────────────────────────────────────────
+  caddy:
+    image: caddy:2.9.1-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data       # Let's Encrypt certs (persistent)
+      - caddy-config:/config   # Caddy config state
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    networks:
+      - repeat-net
+    depends_on:
+      web:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ─── Next.js app ────────────────────────────────────────────────────────
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/repeat-app/repeat-web:latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      # Public URL (used by Next.js for redirects + Better Auth)
+      NEXT_PUBLIC_APP_URL: https://${DOMAIN}
+      BETTER_AUTH_URL: https://${DOMAIN}
+      # Database
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB_APP}
+      # Redis
+      REDIS_URL: redis://redis:6379
+      # Auth
+      SESSION_SECRET: ${SESSION_SECRET}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      # Google OAuth
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      # Encryption (for OAuth token storage)
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      # n8n internal API (not public — Docker network only)
+      N8N_API_URL: http://n8n:5678/api/v1
+      N8N_API_KEY: ${N8N_API_KEY}
+      # AWS Bedrock
+      AWS_REGION: ${AWS_REGION:-eu-central-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      BEDROCK_MODEL_SONNET: ${BEDROCK_MODEL_SONNET:-anthropic.claude-sonnet-4-5-20251022-v1:0}
+      BEDROCK_MODEL_HAIKU: ${BEDROCK_MODEL_HAIKU:-anthropic.claude-haiku-4-5-20251001-v1:0}
+      # Postmark
+      POSTMARK_API_TOKEN: ${POSTMARK_API_TOKEN}
+      POSTMARK_FROM_EMAIL: ${POSTMARK_FROM_EMAIL}
+      # Internal API token (shared with n8n for webhook auth)
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+      # App version (injected by deploy script)
+      APP_VERSION: ${APP_VERSION:-unknown}
+      APP_COMMIT: ${APP_COMMIT:-unknown}
+    networks:
+      - repeat-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      n8n:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # ─── n8n workflow engine ─────────────────────────────────────────────────
+  # n8n's UI is NOT exposed via Caddy. It is only reachable:
+  #   - from `web` via Docker network (http://n8n:5678)
+  #   - via SSH tunnel for admin: ssh -L 5678:localhost:5678 <vps-ip>
+  n8n:
+    # Pinned to a specific release — do not use 'latest'.
+    # To upgrade: test in staging, update pin, re-deploy.
+    image: n8nio/n8n:1.79.3
+    restart: unless-stopped
+    environment:
+      # n8n host config (internal only — not public-facing)
+      N8N_HOST: n8n
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      # Public webhook URL — inbound webhooks come through Caddy
+      WEBHOOK_URL: https://${DOMAIN}/api/webhooks/n8n
+      # Postgres for n8n's own data (separate DB from app)
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB_N8N}
+      DB_POSTGRESDB_USER: ${POSTGRES_USER}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Encryption key for n8n credential store (32-char min)
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      # API key for app → n8n REST API calls
+      N8N_API_KEY: ${N8N_API_KEY}
+      # Disable n8n's own user management (we manage users in our DB)
+      N8N_USER_MANAGEMENT_DISABLED: "true"
+      # Execution settings
+      EXECUTIONS_MODE: regular
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 720  # 30 days in hours
+      # Timezone (Dutch business context)
+      GENERIC_TIMEZONE: Europe/Amsterdam
+      # Disable telemetry
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_HIRING_BANNER_ENABLED: "false"
+    volumes:
+      - n8n-data:/home/node/.n8n
+    networks:
+      - repeat-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # No ports exposed — only reachable via Docker network or SSH tunnel
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ─── PostgreSQL ──────────────────────────────────────────────────────────
+  # Shared by both the app (POSTGRES_DB_APP) and n8n (POSTGRES_DB_N8N).
+  # Two separate databases are created by the init script.
+  # Postgres is NOT exposed to the host — Docker network only.
+  postgres:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB_APP}
+      # Secondary database for n8n is created by the init script below
+      POSTGRES_DB_N8N: ${POSTGRES_DB_N8N}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    networks:
+      - repeat-net
+    # No host port mapping — accessed only via Docker network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB_APP}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ─── Redis ───────────────────────────────────────────────────────────────
+  # Used by BullMQ (app job queue).
+  # AOF persistence enabled so jobs survive restarts.
+  # Redis is NOT exposed to the host — Docker network only.
+  redis:
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    networks:
+      - repeat-net
+    # No host port mapping
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+# ─── Named volumes ───────────────────────────────────────────────────────────
+# Named volumes (not host-path mounts) for easier backup via `docker run`.
+# Backup procedure: see infrastructure/provisioning/README.md#backups
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local
+  n8n-data:
+    driver: local
+  caddy-data:
+    driver: local
+  caddy-config:
+    driver: local
+
+# ─── Networks ─────────────────────────────────────────────────────────────────
+networks:
+  repeat-net:
+    driver: bridge

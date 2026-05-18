@@ -3,7 +3,7 @@ id: TASK-028
 title: Production deployment stack — Hetzner + Docker Compose + Caddy + provisioning
 tier: 2
 agent: devops-engineer
-status: ready
+status: review
 estimated_hours: 8
 created: 2026-05-18
 dependencies: [TASK-002, TASK-003]  # both partial/resolved 2026-05-18

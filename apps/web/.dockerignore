@@ -1,0 +1,71 @@
+# apps/web/.dockerignore
+# Note: build context is the monorepo ROOT, so paths here are relative to root.
+
+# Node modules — reinstalled in Docker via pnpm
+node_modules/
+apps/web/node_modules/
+packages/*/node_modules/
+
+# Next.js build output — rebuilt in Docker
+apps/web/.next/
+apps/web/out/
+
+# Test artifacts
+apps/web/tests/
+apps/web/coverage/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+
+# Environment files — NEVER bake into image
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+apps/web/.env*
+
+# Git — not needed in image
+.git/
+.gitignore
+
+# Documentation — not needed at runtime
+**/*.md
+docs/
+content/
+backlog/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# CI/CD config
+.github/
+
+# Claude Code artifacts
+.claude/
+
+# Build tools not needed in production
+apps/web/scripts/db-reset.ts
+apps/web/drizzle.config.ts
+
+# Logs
+*.log
+
+# TypeScript build info (regenerated)
+*.tsbuildinfo
+
+# Docker artifacts
+docker-volumes/
+infrastructure/
+
+# Playwright
+playwright-report/
+test-results/
