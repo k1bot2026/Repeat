@@ -266,7 +266,10 @@
 | ai | latest | AI SDK evolving |
 | @ai-sdk/anthropic | latest | Track AI SDK |
 | tailwindcss | ^4.x | Major version pinned |
-| n8n (Docker) | 1.79.x | PIN exact n8n version |
+| n8n (Docker) | 1.79.3 | Pinned exact — update deliberately, test before upgrading |
+| caddy (Docker) | 2.9.1-alpine | Pinned in docker-compose.production.yml |
+| postgres (Docker) | 16.6-alpine | alpine variant for smaller image |
+| redis (Docker) | 7.4.2-alpine | alpine variant; AOF persistence enabled |
 
 Re-evaluate quarterly. Don't upgrade for upgrade's sake.
 

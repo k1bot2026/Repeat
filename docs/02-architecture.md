@@ -368,6 +368,87 @@ Recovery:
 
 Test recovery quarterly.
 
+## PoC architecture (single-VPS pattern, until self-host launches)
+
+> Decision log: finalised in TASK-003 (2026-05-18). Artefacts produced in TASK-028.
+
+### Single-VPS deployment diagram
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Hetzner CX32 VPS — Falkenstein DE (fsn1)                       │
+│  4 vCPU · 16 GB RAM · Ubuntu 24.04 LTS · ~€13/mo               │
+│                                                                   │
+│  UFW: 22/tcp (SSH) · 80/tcp (HTTP→HTTPS) · 443/tcp (HTTPS)      │
+│                                                                   │
+│  ┌─────────────────────────────────────────────────────────┐    │
+│  │  Docker network: repeat-net (bridge, internal)          │    │
+│  │                                                          │    │
+│  │  ┌──────────────────────────────────────────────────┐  │    │
+│  │  │ caddy:2.9.1-alpine  (ports 80, 443 → host)       │  │    │
+│  │  │  {$DOMAIN} → reverse_proxy web:3000              │  │    │
+│  │  │  Auto-HTTPS via Let's Encrypt                    │  │    │
+│  │  └─────────────────────┬────────────────────────────┘  │    │
+│  │                        │ internal HTTP                  │    │
+│  │  ┌─────────────────────▼────────────────────────────┐  │    │
+│  │  │ web (Next.js 15, standalone)                      │  │    │
+│  │  │  PORT=3000  HEALTHCHECK /api/health               │  │    │
+│  │  └───┬──────────────────┬──────────────────────┬────┘  │    │
+│  │      │ postgres://       │ redis://              │      │    │
+│  │      │                  │                       │      │    │
+│  │  ┌───▼──────┐  ┌────────▼───┐  ┌──────────────▼──┐   │    │
+│  │  │ postgres │  │   redis    │  │       n8n        │   │    │
+│  │  │ :5432    │  │   :6379    │  │  :5678 (internal │   │    │
+│  │  │ 16.6-alp │  │ 7.4.2-alp  │  │  only, no pub.) │   │    │
+│  │  └──────────┘  └────────────┘  └─────────────────┘   │    │
+│  │                                                          │    │
+│  │  Named volumes: postgres-data · redis-data · n8n-data   │    │
+│  │                 caddy-data · caddy-config                │    │
+│  └─────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Postgres database layout
+
+One Postgres instance, two databases (see Decision 4):
+- `repeat_app` — app data (users, automations, runs, connections, sessions)
+- `repeat_n8n` — n8n's own data (workflows, credentials, executions)
+
+Both databases use the same Postgres user (`repeat`). The secondary database is created automatically by `infrastructure/postgres-init.sh` on first start.
+
+### n8n access
+
+n8n's UI runs on port 5678 but is **never exposed publicly**. To access it for admin tasks:
+
+```bash
+# SSH tunnel (forwards VPS-internal n8n to your local port 5678)
+ssh -N -L 5678:n8n:5678 root@<vps-ip>
+# Then open: http://localhost:5678
+```
+
+### Key files
+
+| File | Purpose |
+|------|---------|
+| `infrastructure/docker-compose.production.yml` | Full production stack definition |
+| `infrastructure/caddy/Caddyfile` | Caddy routing config (env-var driven) |
+| `infrastructure/.env.production.example` | Template for all required secrets |
+| `infrastructure/provisioning/hetzner-setup.sh` | Provision VPS via hcloud CLI |
+| `infrastructure/provisioning/install-docker.sh` | Configure Docker + security on VPS |
+| `infrastructure/provisioning/README.md` | Step-by-step deploy runbook |
+| `apps/web/Dockerfile` | Multi-stage Next.js standalone image |
+| `scripts/deploy.sh` | Build + transfer + restart web service |
+| `scripts/db-migrate-prod.sh` | Run Drizzle migrations on VPS |
+| `.github/workflows/deploy.yml` | Manual deploy trigger via GitHub Actions |
+
+### Migration path out of single-VPS
+
+At ~100 active tenants:
+1. Move Postgres to Hetzner Managed DB (no app code change, only DATABASE_URL)
+2. Move n8n to its own VPS (no app code change, only N8N_API_URL)
+3. Add a second VPS behind Hetzner Load Balancer for the web app
+4. Consider Docker Swarm or k3s at ~500 users
+
 ## Open questions / decisions deferred
 
 - [ ] **Reconcile self-host hosting model with target ICP** ("55-year-old bakery owner") — see TASK-003, target end of week 3
