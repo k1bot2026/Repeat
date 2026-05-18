@@ -3,9 +3,11 @@ id: TASK-028
 title: Production deployment stack — Hetzner + Docker Compose + Caddy + provisioning
 tier: 2
 agent: devops-engineer
-status: review
+status: done
 estimated_hours: 8
+actual_hours: 0.3  # ~10 min agent + ~3 min team-lead merge/close (direct merge — founder direction)
 created: 2026-05-18
+completed: 2026-05-18
 dependencies: [TASK-002, TASK-003]  # both partial/resolved 2026-05-18
 files:
   - infrastructure/docker-compose.production.yml
@@ -241,3 +243,50 @@ Caddy routes:
 - [ ] Branch + commits referencing TASK-028
 - [ ] Task file frontmatter `status: review`
 - [ ] Founder can read `infrastructure/provisioning/README.md` and understand the deploy steps without asking questions
+
+## Completion notes — 2026-05-18
+
+Merged direct (no review-agent — founder direction: ship after own eyeball). 9 logical commits in worktree, 14 new files + 4 modified. 391 tests still pass / 21 skipped (eval).
+
+### What landed
+- `apps/web/Dockerfile` (multi-stage, node:20-alpine, non-root user) + `.dockerignore`
+- `infrastructure/docker-compose.production.yml` (caddy + web + postgres + redis + n8n; named volumes; healthchecks; restart policies; pinned versions)
+- `infrastructure/caddy/Caddyfile` (env-var domain, HSTS, JSON access logs)
+- `infrastructure/postgres-init.sh` (idempotent n8n DB creation in shared Postgres)
+- `infrastructure/.env.production.example` (all vars, placeholders only) + `secrets/README.md` (PoC strategy + rotation recipes)
+- `infrastructure/provisioning/hetzner-setup.sh` + `install-docker.sh` + `README.md` (zero-to-running runbook)
+- `scripts/deploy.sh` + `scripts/db-migrate-prod.sh`
+- `.github/workflows/deploy.yml` (manual-trigger only for PoC safety)
+- `apps/web/app/api/health/route.ts` (liveness probe)
+- `apps/web/next.config.ts`: `output: "standalone"` + `outputFileTracingRoot`
+- `docs/02-architecture.md` PoC architecture section + `docs/03-tech-stack.md` version pins
+
+### Worker judgment calls (7 — all sensible)
+1. **Image transport `docker save | ssh load`** — per spec, registry-less PoC. GHCR migration path documented.
+2. **Caddy `{$DOMAIN}` env-var** — per spec.
+3. **`postgres:16.6-alpine`** — ~80 MB vs ~230 MB Debian; pure-JS pg driver in Drizzle so no libpq compat issue.
+4. **`n8n 1.79.3`** — kept consistent with existing `infrastructure/docker/docker-compose.yml`.
+5. **Dockerfile build context = monorepo root** — `next.config.ts` references `../../templates/` outside `apps/web/`. Build command is `docker build -f apps/web/Dockerfile .` from monorepo root.
+6. **`outputFileTracingRoot`** added alongside `output: "standalone"` — silences multi-lockfile warning, ensures correct cross-package dependency bundling.
+7. **Migration via `docker exec`** in web container — no extra one-shot image, fewer moving parts.
+
+### Verification gaps (TASK-029 will catch)
+- **Docker build NOT executed** in agent env (no daemon). Dockerfile syntax valid via lint; first real build is TASK-029 step 5.
+- **`docker compose up -d` NOT executed**. First run is TASK-029 step 6.
+- **Caddy cert issuance NOT tested**. Let's Encrypt staging recommended for first deploy iteration to avoid rate-limiting.
+- **n8n + Postgres connection NOT verified**. Could surface a subtle issue with the shared Postgres or postgres-init.sh's idempotency.
+
+### Worktree isolation HELD (3rd in a row post-TASK-027)
+- `git rev-parse --show-toplevel` checked at start
+- Main HEAD unchanged during agent's session
+- No leak files in main checkout
+- TASK-027 hardening + per-task explicit pwd/rev-parse prompt = working pattern
+
+### Unblocks
+- **TASK-029** ready to start as soon as founder pre-flight checklist is green
+- Phase-1 demo path: code → deployable → live (TASK-029) → demo
+
+### Wall-clock
+- Worker: ~10 min for 14 new files, 9 commits
+- Team-lead merge + closure: ~3 min
+- Total: ~13 min vs 8h estimate
