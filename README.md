@@ -85,6 +85,15 @@ Under the hood, Repeat uses [n8n](https://n8n.io) (self-hosted) as the workflow 
   |-- n8n data: workflows, executions, credentials
 ```
 
+```mermaid
+flowchart LR
+    A[User describes task\nin Dutch] --> B[Claude AI\nClassification]
+    B --> C[n8n Workflow\nGeneration]
+    C --> D[Automated\nExecution]
+    D --> E[Status\nDashboard]
+    E --> A
+```
+
 **Key architectural decisions:**
 
 - **Templates over freeform.** AI matches user intent to pre-built, tested templates. Reliability beats magic.
